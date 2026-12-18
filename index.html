@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Appraiser Buddy: check a used car like a mechanic</title>
+<meta name="description" content="A pocket mechanic for used-car shoppers: VIN gotcha sheet, guided walkaround, a 15-minute diagnostic test-drive loop, and a cost-backed offer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1c1f4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Appraiser Buddy">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 120 100"><rect x="24" y="14" width="72" height="40" rx="18" fill="#fff"/><rect x="8" y="42" width="104" height="44" rx="20" fill="#fff"/><rect x="31" y="21" width="58" height="27" rx="11" fill="#ff6a3d"/><circle cx="47" cy="36" r="6" fill="#1c1f4a"/><circle cx="73" cy="36" r="6" fill="#1c1f4a"/><path d="M47 66 Q60 75 73 66" stroke="#1c1f4a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span><span class="brand-name">Appraiser Buddy</span></div>
+  <label class="sr" for="pick">Car</label>
+  <select id="pick"></select>
+  <button class="pass-chip" id="pass-chip" type="button"></button>
+  <button class="pass-chip" id="install" type="button" hidden>Install</button>
+</header>
+<main id="main" aria-live="polite"></main>
+<nav class="tabbar" aria-label="Steps">
+  <button data-tab="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
+  <button data-tab="inspect"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/><path d="M8 11l2 2 4-4"/></svg>Inspect</button>
+  <button data-tab="drive"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21L9 3"/><path d="M20 21L15 3"/><path d="M12 5v3M12 11v3M12 17v3"/></svg>Drive</button>
+  <button data-tab="price"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Price</button>
+  <button data-tab="report"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>Report</button>
+</nav>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" role="status" hidden></div>
+<datalist id="makes">
+  <option>Acura</option><option>Audi</option><option>BMW</option><option>Buick</option><option>Cadillac</option><option>Chevrolet</option>
+  <option>Chrysler</option><option>Dodge</option><option>Fiat</option><option>Ford</option><option>GMC</option><option>Honda</option>
+  <option>Hyundai</option><option>Infiniti</option><option>Jeep</option><option>Kia</option><option>Lexus</option><option>Lincoln</option>
+  <option>Mazda</option><option>Mercedes-Benz</option><option>Mini</option><option>Mitsubishi</option><option>Nissan</option><option>Ram</option>
+  <option>Subaru</option><option>Tesla</option><option>Toyota</option><option>Volkswagen</option><option>Volvo</option>
+</datalist>
+<script src="js/config.js"></script>
+<script src="js/data/checklists.js"></script>
+<script src="js/data/gotchas.js"></script>
+<script src="js/data/dtc.js"></script>
+<script src="js/vin.js"></script>
+<script src="js/route.js"></script>
+<script src="js/score.js"></script>
+<script src="js/store.js"></script>
+<script src="js/market.js"></script>
+<script src="js/pass.js"></script>
+<script src="js/obd.js"></script>
+<script src="js/shield.js"></script>
+<script src="js/listing.js"></script>
+<script src="js/ocr.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

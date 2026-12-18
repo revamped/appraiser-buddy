@@ -1,0 +1,41 @@
+/* Public "known problems" pages: fast, readable, no JavaScript. Colours match the app. */
+:root { --bg: #f4f2fb; --card: #fff; --ink: #1c1f4a; --muted: #6a6f93; --line: #e6e3f3; --soft: #f7f6fd; --brand: #ff6a3d; --violet: #5b4bdb;
+  --good: #14a46c; --warn: #c77700; --bad: #e0393e; --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg: #11122a; --card: #1b1d3d; --ink: #f1f0ff; --muted: #a4a7cc; --line: #2c2f5a; --soft: #23264c; --violet: #a89bff; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font); }
+a { color: var(--violet); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 1.2rem; background: linear-gradient(120deg, #3a2fb8, #6b3fd4); }
+.top a { color: #fff; text-decoration: none; font-weight: 800; }
+.logo span { font-weight: 500; opacity: .8; margin-left: .3rem; }
+.cta-s { background: var(--brand); padding: .45rem .9rem; border-radius: 999px; font-size: .9rem; white-space: nowrap; }
+.crumbs, main, footer { max-width: 760px; margin: 0 auto; padding: 0 1.2rem; }
+.crumbs { padding-top: 1rem; font-size: .85rem; color: var(--muted); }
+h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.2; margin: .6rem 0; letter-spacing: -.02em; }
+h2 { margin: 2rem 0 .6rem; font-size: 1.35rem; }
+h3 { margin: 0 0 .4rem; font-size: 1.15rem; }
+h4 { margin: 1rem 0 .2rem; font-size: 1rem; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.meta { color: var(--muted); font-size: .92rem; }
+.small { font-size: .88rem; color: var(--muted); }
+.issue { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.1rem 1.2rem; margin: 1rem 0; scroll-margin-top: 1rem; }
+.issue:target { border-color: var(--violet); box-shadow: 0 0 0 3px var(--soft); }
+.sev { display: inline-block; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: .15rem .55rem; border-radius: 999px; vertical-align: 3px; color: #fff; }
+.sev-minor { background: var(--good); } .sev-moderate { background: var(--warn); } .sev-major, .sev-dealbreaker { background: var(--bad); }
+.ask { font-style: italic; border-left: 3px solid var(--brand); padding-left: .8rem; }
+table.years { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.years th, .years td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.years td:first-child { white-space: nowrap; font-weight: 800; }
+.years small { color: var(--muted); }
+.cta { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; background: linear-gradient(135deg, #fff0ea, var(--card)); border: 1.5px solid var(--brand); border-radius: 18px; padding: 1rem 1.2rem; margin: 1.4rem 0; }
+@media (prefers-color-scheme: dark) { .cta { background: var(--card); } }
+.cta p { margin: .2rem 0 0; color: var(--muted); }
+.cta > div { flex: 1 1 320px; }
+.btn { display: inline-block; background: var(--brand); color: #fff; font-weight: 800; text-decoration: none; padding: .7rem 1.2rem; border-radius: 14px; }
+.qs li { margin: .4rem 0; } .qs small { display: block; color: var(--warn); }
+.models, .makes { list-style: none; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.models a, .makes a { display: grid; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .7rem .9rem; text-decoration: none; color: var(--ink); }
+.models a:hover, .makes a:hover { border-color: var(--violet); }
+.models small, .makes small { color: var(--muted); font-size: .82rem; }
+.chips a { display: inline-block; margin: 0 .4rem .4rem 0; padding: .3rem .8rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); text-decoration: none; }
+footer { margin-top: 3rem; padding-bottom: 3rem; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); }

@@ -6,6 +6,7 @@ var vin = js('vin.js'), route = js('route.js'), score = js('score.js');
 var market = js('market.js');
 var obd = js('obd.js'), dtc = js('data/dtc.js');
 var gotchas = js('data/gotchas.js'), cl = js('data/checklists.js');
+var maint = js('data/maintenance.js');
 var shield = js('shield.js'), listing = js('listing.js');
 var fx = function (f) { return require('fs').readFileSync(path.join(__dirname, 'fixtures', f), 'utf8'); };
 
@@ -498,8 +499,29 @@ t('checklists: every check has its own id (shared ids made taps update the wrong
   cl.WALKAROUND.forEach(function (s) { s.items.forEach(function (i) { if (seen[i.id]) dup.push(i.id); seen[i.id] = 1; }); });
   cl.LEGS.forEach(function (l) { l.items.forEach(function (i) { if (seen[i.id]) dup.push(i.id); seen[i.id] = 1; }); });
   gotchas.RULES.forEach(function (r) { if (seen[r.id]) dup.push(r.id); seen[r.id] = 1; });
+  maint.ITEMS.forEach(function (m) { if (seen['m-' + m.id]) dup.push(m.id); seen['m-' + m.id] = 1; });
   assert.deepStrictEqual(dup, []);
   ['tobacco', 'clean', 'wipers'].forEach(function (id) { assert.ok(seen[id], id); });
+});
+t('maintenance: what a car should have had by its mileage and age', function () {
+  var ids = function (v, units) { return maint.due(v, { units: units || 'km', tags: cl.tagsFor(v), year: 2026 }).due.map(function (i) { return i.id; }); };
+  // The Mazda from the first real test drive: 2012, automatic, 183,000 km.
+  var mazda = ids({ year: 2012, odo: 183000, trans: 'auto', fuel: 'gas' });
+  ['m-timing', 'm-plugs', 'm-coolant', 'm-atf', 'm-brakefluid', 'm-drivebelt', 'm-cabinfilter', 'm-struts'].forEach(function (id) { assert.ok(mazda.indexOf(id) >= 0, id); });
+  ['m-cvtf', 'm-dctf', 'm-mtf', 'm-diff'].forEach(function (id) { assert.ok(mazda.indexOf(id) < 0, id); });
+  // A young, low-mileage car owes nothing but the cabin filter and brake fluid.
+  assert.deepStrictEqual(ids({ year: 2023, odo: 30000, trans: 'cvt', fuel: 'gas' }).sort(), ['m-brakefluid', 'm-cabinfilter']);
+  // Miles are converted: 60,000 mi is past the 80,000 km CVT service.
+  assert.ok(ids({ year: 2020, odo: 60000, trans: 'cvt', fuel: 'gas', drive: 'awd' }, 'mi').indexOf('m-cvtf') >= 0);
+  assert.ok(ids({ year: 2020, odo: 40000, trans: 'cvt', fuel: 'gas' }, 'mi').indexOf('m-cvtf') < 0);
+  // EVs skip engine work.
+  var ev = ids({ year: 2018, odo: 170000, fuel: 'ev' });
+  assert.ok(ev.indexOf('m-plugs') < 0 && ev.indexOf('m-timing') < 0 && ev.indexOf('m-struts') >= 0);
+  // Coming up soon, and nothing known without a mileage or a year.
+  var soon = maint.due({ year: 2016, odo: 150000, trans: 'auto', fuel: 'gas' }, { tags: cl.tagsFor({}), year: 2026 }).soon.map(function (x) { return x.id; });
+  assert.ok(soon.indexOf('plugs') >= 0 && soon.indexOf('struts') >= 0, soon.join());
+  assert.strictEqual(maint.due({}, {}).known, false);
+  assert.ok(/Spark plugs replaced \(due at 160,000 km\)/.test(maint.due({ year: 2012, odo: 183000 }, { tags: { ice: true }, year: 2026 }).due.filter(function (i) { return i.id === 'm-plugs'; })[0].text));
 });
 t('gotchas: top-seller rules land on the right cars', function () {
   var ids = function (q) { return gotchas.match(q).map(function (h) { return h.rule.id; }); };

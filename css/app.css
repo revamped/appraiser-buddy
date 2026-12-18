@@ -388,3 +388,5 @@ a.btn { text-decoration: none; }
   .passes, .biz, .garage-link, .moved, .flip { display: none !important; }
 }
 .flip .ladder { grid-template-columns: 1fr 1fr; }
+.maint-intro, .maint-soon { margin: .3rem 0 .7rem; }
+.maint-intro .link { font-size: inherit; padding: 0; }

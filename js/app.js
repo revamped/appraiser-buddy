@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var AB = window.AB, CL = AB.checklists, G = AB.gotchas, R = AB.route, S = AB.score, V = AB.vin, ST = AB.store;
-  var M = AB.market, PASS = AB.pass, U = AB.ui, OBD = AB.obd, SH = AB.shield, L = AB.listing, CFG = window.AB_CONFIG || PASS.CONFIG;
+  var MT = AB.maintenance, M = AB.market, PASS = AB.pass, U = AB.ui, OBD = AB.obd, SH = AB.shield, L = AB.listing, CFG = window.AB_CONFIG || PASS.CONFIG;
   var scanning = false, scanMsg = '', scanFrac = 0, scanErr = '', adapterHelp = false;
   var simName = (location.search.match(/[?&]obdsim=(\w+)/) || [])[1]; // demo/test: ?obdsim=cleared|clean|mil
 
@@ -56,7 +56,9 @@
   function scanItems() {
     return scanFindings().map(function (f) { return { id: f.id, obd: true, text: f.title, how: f.detail, issues: [f.issue] }; });
   }
-  function allItems() { return walkItems().concat(driveItems(), gotchaItems(), scanItems()); }
+  function maint() { return MT.due(cur.vehicle, { units: odoUnit(), tags: tags() }); }
+  function maintItems() { return maint().due; }
+  function allItems() { return walkItems().concat(maintItems(), driveItems(), gotchaItems(), scanItems()); }
   function itemById(id) { return allItems().filter(function (i) { return i.id === id; })[0]; }
   function st(id) { return cur.state[id] || {}; }
   function done(items) { return items.filter(function (i) { return st(i.id).status; }).length; }
@@ -153,7 +155,7 @@
   // ---------- Home ----------
   function homeTab() {
     var v = cur.vehicle, g = gotchaItems(), hasCar = v.make && v.year;
-    var w = walkItems().concat(g.filter(function (x) { return x.leg === 'walkaround'; }), scanItems());
+    var w = walkItems().concat(maintItems(), g.filter(function (x) { return x.leg === 'walkaround'; }), scanItems());
     var d = driveItems().concat(g.filter(function (x) { return x.leg !== 'walkaround'; }));
     var comps = (cur.comps || []).filter(function (c) { return +c.price > 0; }).length;
     var res = S.compute(allItems(), cur.state, v.asking, market());
@@ -541,8 +543,28 @@
     var h = tip('think', 'Go in <b>daylight</b>, take your time, and tap <b>?</b> on anything you\'re unsure about. Photos of problems back up your offer later.');
     h += scanCard();
     if (gw.length) h += secCard('gw', 'Known issues to check', gw, null);
-    CL.WALKAROUND.forEach(function (sec) { h += secCard(sec.id, sec.title, sec.items.filter(function (it) { return CL.applies(it, t); }), sec.photo); });
+    CL.WALKAROUND.forEach(function (sec) {
+      h += secCard(sec.id, sec.title, sec.items.filter(function (it) { return CL.applies(it, t); }), sec.photo);
+      if (sec.id === 'papers') h += maintCard();
+    });
     return h;
+  }
+  // Big services this car should have had by its mileage and age; anything not done goes into the offer.
+  function maintCard() {
+    var v = cur.vehicle, r = maint(), open = !!openSec.maint;
+    var ttl = v.odo ? 'Maintenance due at ' + Number(v.odo).toLocaleString() + ' ' + odoUnit() : 'Maintenance by mileage';
+    var h = '<details class="card sec maint" data-sec="maint"' + (open ? ' open' : '') + '><summary><h2>' + esc(ttl) + '</h2>' + progress(r.due) + '</summary>';
+    if (!v.odo) {
+      h += '<p class="small muted maint-intro">' + (r.known ? 'These are due by age alone. ' : '') + 'Enter the odometer reading on <button class="link" data-act="tab" data-tab="home">Home</button> and I\'ll list the big services this car should have had by now.</p>';
+    } else {
+      h += '<p class="small muted maint-intro">Typical intervals: the owner\'s manual has the exact ones. Tap <b>Looks good</b> if it\'s been done (best with a receipt), or <b>Problem</b> if it hasn\'t or there\'s no proof, and its cost goes into your offer.</p>';
+    }
+    if (r.soon.length) {
+      h += '<p class="small maint-soon"><b>Coming up soon:</b> ' + r.soon.map(function (x) {
+        return esc(x.name) + ' at ' + esc(x.at) + (paid() ? ' (' + range(x.cost) + ')' : '');
+      }).join('; ') + '</p>';
+    }
+    return h + r.due.map(row).join('') + '</details>';
   }
   function secCard(id, ttl, items, photo) {
     var open = openSec[id] !== undefined ? openSec[id] : id === 'gw' || id === 'papers';

@@ -28,7 +28,7 @@ The app has five tabs. Buddy, the mascot, gives a tip in plain language at each 
        - **Check in person** answers (ID matches the ownership, VIN matches the papers, lien and stolen checks)
 
        A photo link from the ad gets Google Lens and TinEye reverse-search links. Links to official stolen-vehicle and lien checks (CPIC, Ontario UVIP, NICB, NMVTIS) and safe-payment tips round it out. The risk level shows in **Your plan** and the report. It does not change the condition score.
-2. **Inspect**: a walkaround covering paperwork, body, tires and brakes, underbody, engine bay and cabin. Mark each check **Looks good / Problem / Skip**.
+2. **Inspect**: a walkaround covering paperwork, body, tires and brakes, underbody, engine bay and cabin. Mark each check **Looks good / Problem / Skip**. After Paperwork, **Maintenance due at [odometer]** lists the big services the car should have had by its mileage and age (timing belt, spark plugs, coolant, transmission or CVT fluid, AWD fluids, brake fluid, drive belt, cabin filter, shocks), plus what's coming up soon. Anything not done, or without proof, goes into the offer at a typical shop price (`js/data/maintenance.js`).
    - Tap **?** for what to look at and why.
    - For a problem, pick what you found, then add a note and photos. Photos are stored on the phone only.
    - **Computer check (OBD2)** sits at the top of Inspect. Plug in a Bluetooth LE ELM327 adapter (about $20–30) and tap **Scan the car**. It works in Chrome on Android, and in Chrome or Edge on a computer; iPhone browsers can't reach Bluetooth. The scan reads:
@@ -150,6 +150,7 @@ They use plain HTML and CSS (`css/pages.css`), with no JavaScript, canonical lin
 
 | Path | What it is |
 |---|---|
+| `js/data/maintenance.js` | Service intervals by mileage, age and drivetrain, for the maintenance-due checklist |
 | `js/data/checklists.js` | Walkaround sections and the four loop legs: items, issues, severity and repair ranges, and the drivetrain filters |
 | `js/data/gotchas.js` | VIN gotcha rules and the matcher |
 | `js/vin.js` | VIN validation, check digit, model year, WMI → make, and the vPIC decode |

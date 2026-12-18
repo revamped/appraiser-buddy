@@ -19,6 +19,7 @@
     { id: 'lights', text: 'Are any warning lights on the dashboard? Have any been cleared recently?', flag: '"The light just came on, it\'s nothing" usually isn\'t nothing.' },
     { id: 'records', text: 'Do you have service records? When was the last oil change?' },
     { id: 'problems', text: 'Any known problems, leaks, noises, or things that don\'t work?', flag: '"Just needs an A/C recharge" or "just a sensor" can hide expensive repairs.' },
+    { id: 'smoke', text: 'Has anyone smoked in it, or carried pets?', flag: 'Smoke and pet smells are hard to get out. An odour treatment and a full detail can cost a few hundred dollars.' },
     { id: 'cold', text: 'Could you please not start or drive it before I arrive? I\'d like to see it start cold.', flag: 'If it\'s already warm when you arrive, they may be hiding a hard start, smoke or noise.' },
     { id: 'drive', text: 'Can I take it on a 15-minute test drive, including the highway, and plug in a code reader?', flag: 'Refusing a highway drive or a code reader is a red flag.' },
     { id: 'inspection', text: 'If I\'m interested, would you be OK with an independent mechanic inspection?', flag: 'A seller with nothing to hide almost always says yes.' },

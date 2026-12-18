@@ -493,6 +493,14 @@ t('gotchas: similar model names don\'t borrow problems', function () {
   assert.ok(ids('FORD', 'Transit Connect', 2015).indexOf('ford-35-pump') < 0);
   assert.ok(ids('FORD', 'Transit', 2016).indexOf('ford-35-pump') >= 0);
 });
+t('checklists: every check has its own id (shared ids made taps update the wrong row)', function () {
+  var seen = {}, dup = [];
+  cl.WALKAROUND.forEach(function (s) { s.items.forEach(function (i) { if (seen[i.id]) dup.push(i.id); seen[i.id] = 1; }); });
+  cl.LEGS.forEach(function (l) { l.items.forEach(function (i) { if (seen[i.id]) dup.push(i.id); seen[i.id] = 1; }); });
+  gotchas.RULES.forEach(function (r) { if (seen[r.id]) dup.push(r.id); seen[r.id] = 1; });
+  assert.deepStrictEqual(dup, []);
+  ['tobacco', 'clean', 'wipers'].forEach(function (id) { assert.ok(seen[id], id); });
+});
 t('gotchas: top-seller rules land on the right cars', function () {
   var ids = function (q) { return gotchas.match(q).map(function (h) { return h.rule.id; }); };
   assert.ok(ids({ make: 'JEEP', model: 'Grand Cherokee', year: 2016, disp: 5.7 }).indexOf('fca-hemi-lifter') >= 0);

@@ -151,7 +151,7 @@
             { id: 'abs', label: 'ABS / traction light on', sev: 'moderate', cost: [150, 1000] },
             { id: 'srs', label: 'Airbag (SRS) light on', sev: 'major', cost: [150, 800] },
             { id: 'missing', label: 'A warning light never lit (possibly hidden)', sev: 'major', cost: [100, 1500] }] },
-        { id: 'wear', text: 'Seat, wheel and pedal wear matches the odometer',
+        { id: 'cabin-wear', text: 'Seat, wheel and pedal wear matches the odometer',
           issues: [{ id: 'mismatch', label: 'Interior wear far beyond the mileage', sev: 'major', cost: [0, 0] }] },
         { id: 'smell', text: 'No damp, mildew, sweet (coolant) or burning smell; carpets dry',
           how: 'Press the carpet in the footwells and the trunk spare-tire well. Damp = leak or flood.',
@@ -159,12 +159,29 @@
             { id: 'damp', label: 'Damp carpet / water leak', sev: 'moderate', cost: [200, 1000] },
             { id: 'flood', label: 'Silt, rust on seat rails: flood car', sev: 'dealbreaker', cost: [0, 0] },
             { id: 'heater', label: 'Sweet smell / foggy glass: heater core', sev: 'moderate', cost: [600, 1500] }] },
-        { id: 'power', text: 'Windows, locks, mirrors, seats, sunroof all work',
+        { id: 'tobacco', text: 'No cigarette, cannabis or vape smell',
+          how: 'Sniff the headliner, seat fabric and seat belts, then run the fan on high and sniff the vents. Look for burn holes, ash in the vents or door pockets, and a yellow film on the inside of the glass. An air freshener bomb or a strong perfume can be covering it up.',
+          issues: [
+            { id: 'smoke', label: 'Smoked in: needs an odour treatment and may never fully clear', sev: 'moderate', cost: [150, 500] },
+            { id: 'burns', label: 'Burn holes in the seats or headliner', sev: 'minor', cost: [100, 400] }] },
+        { id: 'clean', text: 'Interior reasonably clean: no heavy grime, stains, pet hair or sticky surfaces',
+          how: 'Used cars are rarely cleaned properly before sale. If you\'ll buy it as is, plan on a full interior detail (shampoo, steam, plastics), usually $100–300 for a good one, and use that in your offer.',
+          issues: [
+            { id: 'dirty', label: 'Dirty all round: plan for a full detail', sev: 'minor', cost: [100, 300] },
+            { id: 'stains', label: 'Stained or torn upholstery / carpet', sev: 'minor', cost: [150, 600] },
+            { id: 'pets', label: 'Pet hair and odour throughout', sev: 'minor', cost: [120, 350] }] },
+        { id: 'power-features', text: 'Windows, locks, mirrors, seats, sunroof all work',
           issues: [{ id: 'fault', label: 'One or more power features faulty', sev: 'minor', cost: [150, 600] }] },
         { id: 'tech', text: 'Infotainment, Bluetooth, backup camera, sensors work',
           issues: [{ id: 'fault', label: 'Screen / camera / sensor fault', sev: 'minor', cost: [200, 1200] }] },
-        { id: 'safety', text: 'Seatbelts retract and latch; horn and wipers work',
-          issues: [{ id: 'fault', label: 'Seatbelt / horn / wiper fault', sev: 'moderate', cost: [100, 500] }] }
+        { id: 'wipers', text: 'Wipers work on every speed, clear the glass and park; washers spray',
+          how: 'Try every wiper speed and the intermittent setting, then the washers, front and rear. Watch for streaks, chatter, a slow or stuck arm, or wipers that don\'t return to rest. Open the hood and look at the cowl below the windshield: rust there is where wiper linkages seize first.',
+          issues: [
+            { id: 'blades', label: 'Worn blades: streaks or chatter', sev: 'minor', cost: [30, 80] },
+            { id: 'motor', label: 'Slow, stuck or not parking: motor or rusted linkage', sev: 'moderate', cost: [150, 500] },
+            { id: 'washer', label: 'Washers don\'t spray (pump or lines)', sev: 'minor', cost: [50, 200] }] },
+        { id: 'safety', text: 'Seatbelts retract and latch; horn works',
+          issues: [{ id: 'fault', label: 'Seatbelt / horn fault', sev: 'moderate', cost: [100, 500] }] }
       ]
     }
   ];

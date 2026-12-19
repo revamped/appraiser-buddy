@@ -385,6 +385,26 @@ t('listing parseHtml: schema.org car data wins over page text', function () {
   var o = listing.parseHtml(fx('listing-og.html'), 'https://classifieds.example.com/ad/43');
   assert.deepStrictEqual([o.year, o.make, o.model, o.trim, o.price, o.mileage, o.trans, o.image], [2013, 'MAZDA', '3', 'GS Sport', 6500, 142000, 'manual', 'https://img.example.com/m3.jpg']);
 });
+at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the site\'s price check, through the worker', async function () {
+  var url = 'https://www.autotrader.ca/offers/mazda-mazda3-gs-cat_test-1';
+  var direct = listing.parseHtml(fx('listing-nextdata.html'), url);
+  var worker = (await import(path.join(__dirname, '..', 'server', 'listing-worker.js'))).default, saved = global.fetch;
+  global.fetch = async function () { return new Response(fx('listing-nextdata.html'), { status: 200, headers: { 'content-type': 'text/html' } }); };
+  try {
+    var r = await worker.fetch(new Request('https://w.test/listing?url=' + encodeURIComponent(url)), { APP_ORIGIN: 'https://revamped.github.io' });
+    var j = await r.json();
+    assert.strictEqual(r.status, 200);
+    assert.ok(j.html.indexOf('__NEXT_DATA__') >= 0 && j.html.indexOf('img.example') < 0 && j.html.indexOf('navigation') < 0, 'keeps only the listing, without photos');
+    [direct, listing.parseHtml(j.html, url)].forEach(function (f) {
+      assert.strictEqual(f.vin, 'JM1BM1L75G1234567');
+      assert.strictEqual(f.year, 2016); assert.strictEqual(f.make, 'MAZDA'); assert.strictEqual(f.model, 'Mazda3'); assert.strictEqual(f.trim, 'GS');
+      assert.strictEqual(f.mileage, 98500); assert.strictEqual(f.mileageUnit, 'km'); assert.strictEqual(f.price, 11900);
+      assert.strictEqual(f.trans, 'auto'); assert.strictEqual(f.drive, 'fwd'); assert.strictEqual(f.fuel, 'gas'); assert.strictEqual(f.disp, 2);
+      assert.strictEqual(f.siteMedian, 12800); assert.strictEqual(f.seller, 'Private');
+      assert.ok(/Winter tires included/.test(f.text));
+    });
+  } finally { global.fetch = saved; }
+});
 t('listing changes: fills blanks, keeps what the VIN said', function () {
   var found = { year: 2016, make: 'HONDA', model: 'Civic', trim: 'EX', price: 13900, mileage: 61200, mileageUnit: 'mi', trans: 'cvt', fuel: 'gas', drive: 'fwd' };
   var blank = listing.changes({ trans: 'auto', fuel: 'gas', drive: 'fwd', transKnown: false }, found, 'km');

@@ -93,7 +93,7 @@ Browsers can't read other sites' pages, so links go through a small worker, `ser
 1. Deploy it to Cloudflare Workers (the free plan is enough) with `APP_ORIGIN` set to the app's origin, for example `https://revamped.github.io`. You can also set `HOSTS` to the list of allowed sites.
 2. Put its address in `js/config.js` as `listingProxy`, for example `'https://listing.<you>.workers.dev/listing'`.
 
-It returns only the page head, the JSON-LD blocks and the start of the text, and stores nothing. Big sites sometimes block automated requests. When that happens, the app falls back to the link and screenshots, so check your main sites after deploying.
+It's live as the `appraiser-listing` worker, allowed for AutoTrader, Kijiji, CarGurus, Craigslist, Cars.com, Carpages, Clutch, Carvana and OfferUp. It returns only the page head, the JSON-LD blocks, the listing part of a Next.js page's `__NEXT_DATA__` (AutoTrader.ca keeps the VIN, trim and its own price check there) and the start of the text, and stores nothing. Big sites sometimes block automated requests. When that happens, the app falls back to the link and screenshots, so check your main sites after deploying.
 
 ### Turning on real payments
 

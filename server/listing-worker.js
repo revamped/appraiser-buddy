@@ -32,7 +32,20 @@ function slim(html) {
   var head = (html.match(/<head[\s\S]*?<\/head>/i) || [''])[0];
   var ld = html.match(/<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || [];
   var body = html.replace(/^[\s\S]*?<body[^>]*>/i, '').replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, ' ').slice(0, 300000);
-  return head + '\n' + ld.join('\n') + '\n<body>' + body + '</body>';
+  return head + '\n' + ld.join('\n') + '\n' + nextListing(html) + '\n<body>' + body + '</body>';
+}
+// Next.js listing pages (AutoTrader.ca and other AutoScout24-platform sites) keep the ad's details, VIN included,
+// in a big __NEXT_DATA__ script. Keep only the listing part, without the photo lists.
+function nextListing(html) {
+  var m = html.match(/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!m) return '';
+  try {
+    var ld = JSON.parse(m[1]).props.pageProps.listingDetails;
+    if (!ld || !ld.vehicle) return '';
+    ['images', 'headerImage', 'threeSixty', 'ratings', 'partnerIntegrations', 'financingAndInsurance', 'leasingDetails'].forEach(function (k) { delete ld[k]; });
+    var json = JSON.stringify({ props: { pageProps: { listingDetails: ld } } }).replace(/</g, '\\u003c');
+    return json.length < 120000 ? '<script id="__NEXT_DATA__" type="application/json">' + json + '</script>' : '';
+  } catch (e) { return ''; }
 }
 
 export default {

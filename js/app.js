@@ -357,6 +357,12 @@
       var m = imp.meta || {};
       h += '<p class="small"><b>From ' + esc(m.source || 'the ad') + '</b>' + (m.title ? ': ' + esc(m.title) : '') + '</p>';
       if (m.note) h += '<p class="note-line warn">' + esc(m.note) + '</p>';
+      if (m.siteMedian) {
+        var askAd = imp.found.price, gap = askAd ? (askAd - m.siteMedian) / m.siteMedian : 0;
+        h += '<p class="small muted">' + esc(m.source) + '\'s own price check: similar cars list for about <b>' + money(m.siteMedian) + '</b>' +
+          (askAd && Math.abs(gap) >= 0.05 ? ', so this one is ' + Math.round(Math.abs(gap) * 100) + '% ' + (gap < 0 ? 'below' : 'above') + ' that' : '') +
+          (m.seller ? ' · ' + esc(m.seller) + ' seller' : '') + '. Add a few similar ads on the Price tab for your own fair price.</p>';
+      }
       if (!imp.changes.length) h += '<p class="muted">Nothing new in the ad: it matches what you already have.</p>';
       else {
         h += '<ul class="imp-list">' + imp.changes.map(function (c) {
@@ -396,7 +402,7 @@
     }).then(function (j) {
       var f = L.parseHtml(j.html, j.url || url);
       imp.busy = false;
-      finishImport(fill(fill(L.fromText(extra), f), base), { url: f.url || url, source: info.name, title: f.title, image: f.image, text: [extra, f.text].filter(Boolean).join('\n') });
+      finishImport(fill(fill(L.fromText(extra), f), base), { url: f.url || url, source: info.name, title: f.title, image: f.image, siteMedian: f.siteMedian, seller: f.seller, text: [extra, f.text].filter(Boolean).join('\n') });
     }).catch(function (e) {
       imp.busy = false;
       finishImport(base, { url: url, source: info.name, text: extra, note: 'Couldn\'t open the ad (' + (e.message || 'no answer') + '). I read what the link says: add screenshots for the rest.' });

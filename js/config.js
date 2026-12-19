@@ -13,7 +13,7 @@ window.AB_CONFIG = {
   portal: '',
   // Listing reader (server/listing-worker.js), e.g. 'https://listing.example.workers.dev/listing'. Empty: links are
   // read from the address only, and the app suggests screenshots.
-  listingProxy: '',
+  listingProxy: 'https://appraiser-listing.edgardo-j-vasquez.workers.dev/listing',
   // Screenshot reader files. Empty values use the jsDelivr CDN (see js/ocr.js); set them to self-host.
   ocr: {},
   // Partner links shown at the moments they help (history report, professional inspection). Leave empty to hide.

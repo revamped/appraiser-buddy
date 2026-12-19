@@ -167,6 +167,36 @@
       .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
   }
 
+  // Next.js listing pages (AutoTrader.ca and other AutoScout24-platform sites) carry the ad as JSON in __NEXT_DATA__.
+  function nextListing(html) {
+    var m = html.match(/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (!m) return null;
+    var d; try { d = JSON.parse(m[1]); } catch (e) { return null; }
+    var ld = d && d.props && d.props.pageProps && d.props.pageProps.listingDetails;
+    if (!ld || !ld.vehicle) return null;
+    var v = ld.vehicle, out = {}, raw = JSON.stringify(ld);
+    if (+v.modelYear > 1900) out.year = +v.modelYear;
+    if (v.make) out.make = MAKES[String(v.make).toLowerCase()] || String(v.make).toUpperCase();
+    var model = v.modelGroup || v.variant || v.model;
+    if (model) out.model = /^[A-Z0-9 -]+$/.test(model) && model.length > 3 ? model.charAt(0) + model.slice(1).toLowerCase() : String(model);
+    // Dealers stuff the trim field ("L Man MANUAL FWD 2.0L 4cyl~SAFETY CERTIFIE"): keep the words before the specs.
+    var tr = String(v.modelVersionInput || '').split(/[~*|(]|\s(?:man|manual|auto|automatic|cvt|dct|fwd|awd|4wd|4x4|rwd|\d\.\dl?|\d+cyl|\d+dr|sdn|sedan|hatchback|suv)\b/i)[0].trim();
+    if (tr && tr.length <= 30) out.trim = tr;
+    if (+v.mileageInKmRaw > 0) { out.mileage = +v.mileageInKmRaw; out.mileageUnit = 'km'; }
+    var ft = fromText([v.transmissionType, v.driveTrain].filter(Boolean).join(' ') + (v.fuelCategory && v.fuelCategory.formatted ? ' fuel type: ' + v.fuelCategory.formatted : ''));
+    ['trans', 'drive', 'fuel'].forEach(function (k) { if (ft[k]) out[k] = ft[k]; });
+    var disp = num(v.motorTypeName);
+    if (disp && disp > 0.5 && disp < 9) out.disp = disp;
+    var vin = raw.match(/[?&"]vin[=":]+([A-HJ-NPR-Z0-9]{17})\b/i);
+    if (vin) out.vin = vin[1].toUpperCase();
+    var pub = ld.prices && ld.prices.public;
+    if (pub && +pub.priceRaw > 0) out.price = +pub.priceRaw;
+    if (pub && +pub.median > 0) out.siteMedian = +pub.median;
+    if (ld.description) out.description = visibleText(String(ld.description).replace(/<br\s*\/?>/gi, '\n'));
+    if (ld.seller && ld.seller.type) out.seller = String(ld.seller.type);
+    return out;
+  }
+
   function parseHtml(html, url) {
     html = String(html || '');
     var nodes = jsonLd(html), out = {}, car = null, offer = null;
@@ -201,6 +231,10 @@
       out.title = str(car.name);
       out.image = str([].concat(car.image || [])[0] && ([].concat(car.image)[0].url || [].concat(car.image)[0]));
       out.description = str(car.description);
+    }
+    var nx = nextListing(html);
+    if (nx) {
+      Object.keys(nx).forEach(function (k) { if (out[k] == null || k === 'description' && !out.description) out[k] = nx[k]; });
     }
     if (offer) {
       var price = num(offer.price != null ? offer.price : offer.lowPrice != null ? offer.lowPrice : offer.priceSpecification && offer.priceSpecification.price);

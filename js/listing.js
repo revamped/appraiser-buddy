@@ -281,6 +281,7 @@
     if (field === 'make') return titleCase(val);
     if (field === 'odo') return Number(val).toLocaleString('en-US') + ' ' + (units === 'mi' ? 'mi' : 'km');
     if (field === 'asking') return '$' + Number(val).toLocaleString('en-US');
+    if (field === 'disp') return Number(val).toFixed(1) + ' L';
     return String(val);
   }
   /*

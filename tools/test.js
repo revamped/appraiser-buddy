@@ -339,6 +339,13 @@ t('shield assess: classic scam is high risk', function () {
   assert.ok(ids.indexOf('price') >= 0 && ids.indexOf('vin-1HGCM82633A004352') >= 0, ids.join());
   assert.ok(r.flags.filter(function (f) { return /^phrase-/.test(f.id); }).length >= 3);
 });
+t('shield: "moving overseas, pick up in town" is a caution, not the shipping scam', function () {
+  var local = shield.phraseFlags('Great condition. Moving overseas and unfortunately can\'t take it with us. Pick up Williamsburg.');
+  assert.deepStrictEqual(local.map(function (f) { return f.level; }), ['caution']);
+  assert.ok(/leaving the country/.test(local[0].text));
+  var scam = shield.phraseFlags('I moved abroad for work. The car is with an agent who will ship it to you after payment.');
+  assert.ok(scam.some(function (f) { return f.level === 'high' && /ship the car/.test(f.text); }));
+});
 t('shield assess: curbsider signs and failed checks', function () {
   var r = shield.assess({ text: 'Selling for my cousin, as-is. Meet at the mall parking lot.', vehicle: {} });
   assert.strictEqual(r.level, 'caution');

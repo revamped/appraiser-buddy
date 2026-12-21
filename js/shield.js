@@ -86,7 +86,10 @@
     [/western union|moneygram|wire (?:transfer|the money)|bank wire/i, 'high', 'Asks for a wire transfer: money you can\'t get back.'],
     [/bitcoin|crypto|usdt|ethereum/i, 'high', 'Asks for cryptocurrency: money you can\'t get back.'],
     [/(?:ebay|amazon|paypal|google) (?:motors )?(?:protection|escrow|agent|purchase protection)|escrow (?:service|company|agent)/i, 'high', 'Fake "buyer protection" or escrow: a well-known scam. Real platforms don\'t handle private car sales this way.'],
-    [/\b(?:deployed|military|stationed|overseas|out of (?:the )?country|moved abroad|relocat(?:ed|ing))\b/i, 'high', 'Seller is "away" and will ship the car: classic non-existent-car scam.'],
+    // Away + shipping or remote payment is the classic scam; "moving overseas, pick up in town" is usually a real quick sale.
+    [/\b(?:deployed|military|stationed|overseas|out of (?:the )?country|moved abroad|relocat(?:ed|ing))\b/i, 'high', 'Seller is "away" and will ship the car: classic non-existent-car scam.',
+      { needs: /\bship(?:s|ping|ped)?\b|transport|deliver|courier|agent|escrow|wire|gift ?card|deposit|e-?transfer|paypal|ebay/i,
+        otherwise: ['caution', 'Seller is leaving the country: often a genuine quick sale, but see the car and the ownership papers in person, and never pay before you have both.'] }],
     [/ship(?:ping|ped)? (?:the car|it|to you)|deliver(?:y|ed)? to your (?:door|home)|transport company/i, 'high', 'Offers to ship the car to you before you\'ve seen it.'],
     [/(?:passed away|late husband|late wife|divorce|deceased)\b.*\b(?:quick|fast|cheap|low price)|must sell (?:today|asap|quickly)|urgent sale/i, 'caution', 'Sob story or rush: pressure to skip checks.'],
     [/deposit (?:to hold|first|before)|hold (?:it|the car) (?:with|for) (?:a )?deposit|e-?transfer (?:a )?deposit|send (?:a )?deposit/i, 'high', 'Wants a deposit before you\'ve seen the car.'],
@@ -107,7 +110,9 @@
     var out = [];
     PHRASES.forEach(function (p, i) {
       var m = String(text || '').match(p[0]);
-      if (m) out.push({ id: 'phrase-' + i, level: p[1], text: p[2], quote: m[0] });
+      if (!m) return;
+      var soft = p[3] && !p[3].needs.test(String(text)) ? p[3].otherwise : null;
+      out.push({ id: 'phrase-' + i, level: soft ? soft[0] : p[1], text: soft ? soft[1] : p[2], quote: m[0] });
     });
     return out;
   }

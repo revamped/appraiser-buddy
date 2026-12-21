@@ -419,6 +419,59 @@ function osrm() {
   } else console.log('(screenshot reading skipped: set OCR_LIB to test it)');
   await ctx3.close();
 
+  // ---- Price tracking: the app re-reads a saved ad and warns when its price changes or the ad goes away ----
+  var adPrice = 11900, adGone = false, adUrl = 'https://www.autotrader.ca/offers/mazda-mazda3-gs-cat_test-1';
+  var ctx7 = await browser.newContext({ viewport: { width: 400, height: 860 }, serviceWorkers: 'block' });
+  await ctx7.route(/js\/config\.js/, function (r) { r.fulfill({ contentType: 'text/javascript', body: 'window.AB_CONFIG=' + JSON.stringify(cfg3) + ';' }); });
+  await ctx7.route(/reader\.test/, function (r) {
+    var h = { 'access-control-allow-origin': '*' };
+    if (adGone) return r.fulfill({ status: 502, contentType: 'application/json', headers: h, body: JSON.stringify({ error: 'The site said 404' }) });
+    var html = fs.readFileSync(path.join(__dirname, 'fixtures', 'listing-nextdata.html'), 'utf8').replace(/11900/g, String(adPrice)).replace(/11,900/g, adPrice.toLocaleString('en-US'));
+    r.fulfill({ contentType: 'application/json', headers: h, body: JSON.stringify({ url: adUrl, status: 200, html: html }) });
+  });
+  await ctx7.route(/vpic\.nhtsa\.dot\.gov/, function (r) { r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ Results: [{ ModelYear: '2016', Make: 'MAZDA', Model: 'Mazda3', ErrorCode: '0' }] }) }); });
+  var p7 = await ctx7.newPage();
+  p7.on('pageerror', function (e) { errors.push(e.message); });
+  await p7.goto(base);
+  await p7.click('[data-act=go-import]');
+  await p7.fill('#ad-url', adUrl + '?utm_source=android-share&utm_campaign=share&utm_medium=copy');
+  await p7.click('[data-act=import-link]');
+  await p7.waitForSelector('.imp-list');
+  assert.ok(/own price check: similar cars list for about \$12,800/.test(await p7.textContent('#import-card')));
+  await p7.click('[data-act=import-apply]');
+  var stored = function () { return p7.evaluate(function () { var l = JSON.parse(localStorage.getItem('ab.appraisals')); return l[0]; }); };
+  assert.strictEqual((await stored()).vehicle.asking, 11900);
+  // A day later the dealer raises the price: on the next open the app notices.
+  adPrice = 12400;
+  await p7.evaluate(function () { var l = JSON.parse(localStorage.getItem('ab.appraisals')); l[0].ad.checked = Date.now() - 7 * 3600000; localStorage.setItem('ab.appraisals', JSON.stringify(l)); });
+  await p7.reload();
+  await p7.waitForSelector('#price-alert.up', { timeout: 8000 });
+  var al = await p7.textContent('#price-alert');
+  ['Price went up $500', '$12,400', 'up from $11,900', 'updated your asking price', 'It was listed at $11,900'].forEach(function (x) { assert.ok(al.indexOf(x) >= 0, x + ' in ' + al); });
+  assert.strictEqual((await stored()).vehicle.asking, 12400);
+  if (SHOTS) await p7.screenshot({ path: path.join(SHOTS, '13-price-up.png') });
+  await p7.click('.tabbar [data-tab=price]');
+  var ph = await p7.textContent('#price-history');
+  ['$11,900', '$12,400', '+$500', 'Use that as your opening'].forEach(function (x) { assert.ok(ph.indexOf(x) >= 0, x + ' in ' + ph); });
+  // Check now: a drop.
+  adPrice = 11500;
+  await p7.click('[data-act=price-check]');
+  await p7.click('.tabbar [data-tab=home]');
+  await p7.waitForSelector('#price-alert.down');
+  assert.ok(/Price dropped \$900/.test(await p7.textContent('#price-alert')));
+  await p7.click('[data-act=price-seen]');
+  assert.strictEqual(await p7.$('#price-alert'), null);
+  await p7.goto(base + '#garage'); await p7.reload();
+  assert.ok((await p7.textContent('.garage')).indexOf('↓ $400') >= 0, 'garage shows the drop since the first price');
+  // The ad comes down (often: sold).
+  adGone = true;
+  await p7.click('.tabbar [data-tab=price]');
+  await p7.click('[data-act=price-check]');
+  await p7.click('.tabbar [data-tab=home]');
+  await p7.waitForSelector('#price-alert.gone');
+  assert.ok(/ad is gone/.test(await p7.textContent('#price-alert')));
+  await ctx7.close();
+
   // "Share to Appraiser Buddy" from another app goes through the service worker.
   var ctx4 = await browser.newContext({ viewport: { width: 400, height: 860 } });
   var p4 = await ctx4.newPage();

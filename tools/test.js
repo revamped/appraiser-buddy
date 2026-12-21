@@ -6,7 +6,7 @@ var vin = js('vin.js'), route = js('route.js'), score = js('score.js');
 var market = js('market.js');
 var obd = js('obd.js'), dtc = js('data/dtc.js');
 var gotchas = js('data/gotchas.js'), cl = js('data/checklists.js');
-var maint = js('data/maintenance.js');
+var maint = js('data/maintenance.js'), tracker = js('tracker.js');
 var shield = js('shield.js'), listing = js('listing.js');
 var fx = function (f) { return require('fs').readFileSync(path.join(__dirname, 'fixtures', f), 'utf8'); };
 
@@ -542,6 +542,34 @@ t('maintenance: what a car should have had by its mileage and age', function () 
   assert.ok(soon.indexOf('plugs') >= 0 && soon.indexOf('struts') >= 0, soon.join());
   assert.strictEqual(maint.due({}, {}).known, false);
   assert.ok(/Spark plugs replaced \(due at 160,000 km\)/.test(maint.due({ year: 2012, odo: 183000 }, { tags: { ice: true }, year: 2026 }).due.filter(function (i) { return i.id === 'm-plugs'; })[0].text));
+});
+t('price tracking: records changes, ignores share-link junk, knows when to re-check', function () {
+  var a1 = 'https://www.autotrader.ca/offers/hyundai-elantra-x-e31ad995?utm_source=android-share&utm_medium=copy';
+  var a2 = 'https://autotrader.ca/offers/hyundai-elantra-x-e31ad995/';
+  assert.ok(tracker.sameAd(a1, a2));
+  assert.ok(!tracker.sameAd(a1, 'https://www.autotrader.ca/offers/other-car'));
+  var day = 86400000, t0 = Date.UTC(2026, 11, 18), ad = { url: a1 };
+  assert.strictEqual(tracker.record(ad, 5950, t0), null, 'first price is not a change');
+  assert.strictEqual(tracker.record(ad, 5950, t0 + day), null, 'same price is not a change');
+  var ch = tracker.record(ad, 6450, t0 + 2 * day);
+  assert.deepStrictEqual([ch.from, ch.to, ch.diff, ch.since], [5950, 6450, 500, t0]);
+  assert.strictEqual(ad.alert.seen, false);
+  assert.strictEqual(ad.prices.length, 2);
+  tracker.record(ad, 5800, t0 + 3 * day);
+  var tr = tracker.trend(ad);
+  assert.deepStrictEqual([tr.first, tr.now, tr.diff, tr.drops, tr.low], [5950, 5800, -150, 1, 5800]);
+  // re-check timing
+  var car = { ad: ad, updated: t0 + 3 * day };
+  assert.ok(!tracker.due(car, t0 + 3 * day + 3600000), 'just checked');
+  assert.ok(tracker.due(car, t0 + 3 * day + tracker.EVERY), 'due again after the interval');
+  assert.ok(!tracker.due(Object.assign({}, car, { status: 'bought' }), t0 + 9 * day), 'not once bought');
+  assert.ok(!tracker.due({ ad: { url: a1 } }, t0), 'nothing to compare yet');
+  // gone
+  assert.ok(tracker.markGone(ad, t0 + 4 * day) && ad.alert.gone);
+  assert.ok(!tracker.markGone(ad, t0 + 5 * day), 'only alerts once');
+  assert.ok(!tracker.due(car, t0 + 8 * day), 'stops checking a gone ad after a few days');
+  tracker.record(ad, 5800, t0 + 4 * day + 3600000);
+  assert.strictEqual(ad.gone, null, 'back again');
 });
 t('gotchas: top-seller rules land on the right cars', function () {
   var ids = function (q) { return gotchas.match(q).map(function (h) { return h.rule.id; }); };

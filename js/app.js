@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var AB = window.AB, CL = AB.checklists, G = AB.gotchas, R = AB.route, S = AB.score, V = AB.vin, ST = AB.store;
-  var MT = AB.maintenance, M = AB.market, PASS = AB.pass, U = AB.ui, OBD = AB.obd, SH = AB.shield, L = AB.listing, CFG = window.AB_CONFIG || PASS.CONFIG;
+  var MT = AB.maintenance, TR = AB.tracker, M = AB.market, PASS = AB.pass, U = AB.ui, OBD = AB.obd, SH = AB.shield, L = AB.listing, CFG = window.AB_CONFIG || PASS.CONFIG;
   var scanning = false, scanMsg = '', scanFrac = 0, scanErr = '', adapterHelp = false;
   var simName = (location.search.match(/[?&]obdsim=(\w+)/) || [])[1]; // demo/test: ?obdsim=cleared|clean|mil
 
@@ -166,6 +166,7 @@
       ? '<b>Hi, I\'m Buddy!</b> Let\'s check out a used car together. No car knowledge needed: I\'ll tell you what to look at, what it means, and what to pay.'
       : nextStep(w, d, comps);
     h += '<section class="hero">' + U.buddy(hasCar ? 'happy' : 'party', 92) + '<div class="bubble big">' + greet + '</div></section>';
+    h += priceBanner(cur);
     h += movedPassBanner();
 
     h += '<section class="card"><div class="card-head"><h2>' + (hasCar ? esc(title(cur)) : 'Which car are we looking at?') + '</h2></div>' +
@@ -357,6 +358,10 @@
       var m = imp.meta || {};
       h += '<p class="small"><b>From ' + esc(m.source || 'the ad') + '</b>' + (m.title ? ': ' + esc(m.title) : '') + '</p>';
       if (m.note) h += '<p class="note-line warn">' + esc(m.note) + '</p>';
+      if (m.priceChange) {
+        var pc = m.priceChange;
+        h += '<p class="note-line warn">Price ' + (pc.diff > 0 ? 'up ' : 'down ') + money(Math.abs(pc.diff)) + ' since you last imported it: ' + money(pc.from) + ' on ' + day(pc.since) + ', now ' + money(pc.to) + '.</p>';
+      }
       if (m.siteMedian) {
         var askAd = imp.found.price, gap = askAd ? (askAd - m.siteMedian) / m.siteMedian : 0;
         h += '<p class="small muted">' + esc(m.source) + '\'s own price check: similar cars list for about <b>' + money(m.siteMedian) + '</b>' +
@@ -397,10 +402,7 @@
       return;
     }
     imp.busy = true; impStatus('Opening the ad on ' + info.name + '…', 0.3);
-    fetch(proxy + (proxy.indexOf('?') >= 0 ? '&' : '?') + 'url=' + encodeURIComponent(url)).then(function (r) {
-      return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status)); return j; });
-    }).then(function (j) {
-      var f = L.parseHtml(j.html, j.url || url);
+    readAd(url).then(function (f) {
       imp.busy = false;
       finishImport(fill(fill(L.fromText(extra), f), base), { url: f.url || url, source: info.name, title: f.title, image: f.image, siteMedian: f.siteMedian, seller: f.seller, text: [extra, f.text].filter(Boolean).join('\n') });
     }).catch(function (e) {
@@ -408,6 +410,89 @@
       finishImport(base, { url: url, source: info.name, text: extra, note: 'Couldn\'t open the ad (' + (e.message || 'no answer') + '). I read what the link says: add screenshots for the rest.' });
     });
   }
+  // Read an ad through the listing reader. Rejects with the reader's message ("The site said 404", ...).
+  function readAd(url) {
+    var proxy = CFG.listingProxy;
+    return fetch(proxy + (proxy.indexOf('?') >= 0 ? '&' : '?') + 'url=' + encodeURIComponent(url)).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status)); return j; });
+    }).then(function (j) { return L.parseHtml(j.html, j.url || url); });
+  }
+
+  // ---------- price tracking ----------
+  var checkingPrices = false;
+  function day(t) { return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }); }
+  // Re-read saved ads that are due (or, with `force`, this car's ad) and flag any price change or removed ad.
+  function checkPrices(force) {
+    if (checkingPrices || !CFG.listingProxy || (navigator.onLine === false)) return Promise.resolve([]);
+    var cars = list.filter(function (a) {
+      return force ? a.id === cur.id && a.ad && a.ad.url && a.ad.prices && a.ad.prices.length : TR.due(a);
+    }).slice(0, 6);
+    if (!cars.length) { if (force) toast('Import the ad from a link first, then I can watch its price.'); return Promise.resolve([]); }
+    checkingPrices = true;
+    var changed = [];
+    return cars.reduce(function (p, a) {
+      return p.then(function () {
+        return readAd(a.ad.url).then(function (f) {
+          // A removed ad often redirects to search results: only trust a price read from the same ad.
+          if (f.url && !TR.sameAd(f.url, a.ad.url)) { if (TR.markGone(a.ad)) changed.push(a); return; }
+          var ch = f.price ? TR.record(a.ad, f.price) : null;
+          if (!f.price) a.ad.checked = Date.now();
+          if (ch) {
+            if (+a.vehicle.asking === ch.from) { a.vehicle.asking = ch.to; a.ad.alert.updatedAsking = true; }
+            changed.push(a);
+          }
+        }, function (e) {
+          if (/\b(404|410)\b/.test(e.message || '')) { if (TR.markGone(a.ad)) changed.push(a); }
+          else a.ad.checked = Date.now();
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      checkingPrices = false;
+      ST.save(list);
+      if (changed.length) {
+        var a = changed[0], al = a.ad.alert;
+        toast(al.gone ? 'The ad for ' + title(a) + ' is gone: it may have sold' :
+          'Price ' + (al.to > al.from ? 'up' : 'down') + ' ' + money(Math.abs(al.to - al.from)) + ' on ' + title(a) + (changed.length > 1 ? ' (and ' + (changed.length - 1) + ' more)' : ''));
+        render();
+      } else if (force) {
+        var ps = cur.ad.prices; toast('No change: still ' + money(ps[ps.length - 1].price) + ' on ' + (cur.ad.source || 'the ad'));
+        render();
+      }
+      return changed;
+    });
+  }
+  function priceBanner(a) {
+    var ad = a.ad, al = ad && ad.alert;
+    if (!al || al.seen) return '';
+    var src = esc(ad.source || 'the ad'), h;
+    if (al.gone) {
+      h = '<b>This car\'s ad is gone from ' + src + '.</b><p class="small">It may have sold, or the seller took it down. Call before you go.</p>';
+    } else {
+      var up = al.to > al.from, d = money(Math.abs(al.to - al.from));
+      h = '<b>Price ' + (up ? 'went up ' : 'dropped ') + d + '</b><p class="small">' + src + ' now lists it at <b>' + money(al.to) + '</b>, ' + (up ? 'up' : 'down') + ' from ' + money(al.from) + ' on ' + day(al.since) + '. ' +
+        (al.updatedAsking ? 'I\'ve updated your asking price. ' : '') +
+        (up ? 'Open with the old price: "It was listed at ' + money(al.from) + ' on ' + day(al.since) + '."' : 'The seller may be keen to sell: a good time to make an offer.') + '</p>' +
+        (!al.updatedAsking && +a.vehicle.asking !== al.to ? '<button class="btn primary" data-act="price-use">Use ' + money(al.to) + ' as the asking price</button> ' : '');
+    }
+    return '<section class="card moved price-alert ' + (al.gone ? 'gone' : al.to > al.from ? 'up' : 'down') + '" id="price-alert">' + I(al.gone ? 'close' : 'spark') + '<div>' + h +
+      '<button class="link" data-act="price-seen">Got it</button></div></section>';
+  }
+  function priceHistoryCard() {
+    var ad = cur.ad;
+    if (!ad || !ad.prices || !ad.prices.length) return '';
+    var ps = ad.prices, tr = TR.trend(ad), canCheck = !!(CFG.listingProxy && ad.url);
+    var h = '<section class="card" id="price-history"><div class="card-head"><h2>Ad price</h2>' + (ad.gone ? '<span class="pill bad">Ad gone</span>' : tr ? '<span class="pill ' + (tr.diff > 0 ? 'bad' : tr.diff < 0 ? 'good' : 'warn') + '">' + (tr.diff > 0 ? '↑ ' : tr.diff < 0 ? '↓ ' : '') + money(Math.abs(tr.diff)) + '</span>' : '') + '</div>';
+    h += '<ol class="price-hist">' + ps.slice().reverse().map(function (p, i, arr) {
+      var prev = arr[i + 1], dd = prev ? p.price - prev.price : 0;
+      return '<li><span>' + day(p.at) + '</span><b>' + money(p.price) + '</b>' + (dd ? '<em class="' + (dd > 0 ? 'badtxt' : 'goodtxt') + '">' + (dd > 0 ? '+' : '−') + money(Math.abs(dd)) + '</em>' : '') + '</li>';
+    }).join('') + '</ol>';
+    if (tr && tr.diff > 0) h += '<p class="small">It was listed at <b>' + money(tr.low) + '</b> on ' + day(tr.lowAt) + '. Use that as your opening: "It was ' + money(tr.low) + ' on ' + day(tr.lowAt) + '."</p>';
+    else if (tr && tr.drops) h += '<p class="small">The price has dropped ' + (tr.drops > 1 ? tr.drops + ' times' : 'once') + ' since ' + day(tr.firstAt) + ': the seller may take a lower offer.</p>';
+    h += '<p class="small muted">' + (canCheck ? 'I check the ad every few hours while the app is open, and tell you when the price changes or the ad disappears.' + (ad.checked ? ' Last checked ' + day(ad.checked) + ', ' + new Date(ad.checked).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : '') : 'Import the ad again later to see if the price changed.') + '</p>';
+    if (canCheck) h += '<button class="btn" data-act="price-check"' + (checkingPrices ? ' disabled' : '') + '>Check now</button>';
+    return h + '</section>';
+  }
+
   function importShots(files, shared) {
     shared = shared || {};
     imp.busy = true; imp.err = ''; impStatus('Getting the text reader ready…', 0.02);
@@ -424,7 +509,13 @@
     imp.car = cur.id;
     imp.found = found; imp.meta = meta; imp.changes = L.changes(cur.vehicle, found, settings.units); imp.picks = {};
     imp.changes.forEach(function (c) { imp.picks[c.field] = c.pick; });
-    cur.ad = { url: meta.url || null, source: meta.source || 'the ad', title: meta.title || null, image: meta.image || null, at: Date.now() };
+    var old = cur.ad && meta.url && TR.sameAd(cur.ad.url, meta.url) ? cur.ad : null;
+    cur.ad = { url: meta.url || null, source: meta.source || 'the ad', title: meta.title || null, image: meta.image || null, at: Date.now(),
+      prices: old ? old.prices || [] : [], checked: old ? old.checked : null };
+    if (meta.url && found && found.price) {
+      var ch = TR.record(cur.ad, found.price);
+      if (ch) { meta.priceChange = ch; cur.ad.alert.seen = true; }
+    }
     // Feed the Scam Shield: the ad's text (and its photo for the reverse-image search).
     var txt = String(meta.text || meta.title || '').trim().slice(0, 6000);
     if (txt && (p.listing || '').indexOf(txt.slice(0, 200)) < 0) p.listing = (p.listing ? p.listing + '\n\n' : '') + txt;
@@ -646,6 +737,7 @@
     if (!comps.length) comps = cur.comps = [{}, {}, {}];
     var m = market(), links = M.searchLinks(v);
     var h = tip('think', 'Find <b>3 to 5 similar cars</b> for sale near you: same model, a year or two either way, similar mileage. Type in their prices and I\'ll work out what this one is worth.');
+    h += priceHistoryCard();
     h += '<section class="card"><h2>Similar cars for sale</h2>' +
       (links.length ? '<div class="chips">' + links.map(function (l) { return '<a class="chip" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>'; }).join('') + '</div>' : '<p class="muted">Add the year, make and model on the Home tab to get search links.</p>') +
       '<div class="comps">' + comps.map(function (c, i) {
@@ -855,7 +947,7 @@
       var sm = summary(a), r = sm.res, show = PASS.has(a.id) || pro;
       h += '<li class="g-car' + (a.id === cur.id ? ' current' : '') + '" data-car="' + esc(a.id) + '"><button class="g-open" data-act="open-car">' +
         U.ring(r.checked ? r.score / 100 : 0, r.checked ? String(r.score) : '–', r.verdict.tone === 'good' ? 'full' : r.verdict.tone === 'bad' ? 'bad' : '') +
-        '<span><b>' + esc(title(a)) + '</b><small>' + (a.vehicle.asking ? 'Asking ' + money(a.vehicle.asking) : 'No price yet') + (r.checked ? ' · ' + esc(r.verdict.label.split(':')[0]) : '') + '</small>' +
+        '<span><b>' + esc(title(a)) + '</b><small>' + (a.vehicle.asking ? 'Asking ' + money(a.vehicle.asking) : 'No price yet') + (r.checked ? ' · ' + esc(r.verdict.label.split(':')[0]) : '') + priceTag(a) + '</small>' +
         (r.offer && r.offer.target != null && !r.offer.none ? '<small>Aim for ' + (show ? money(r.offer.target) : '<span class="blur">$00,000</span>') + '</small>' : '') + '</span></button>';
       if (pro) {
         h += '<div class="g-pro"><select data-act="car-status" aria-label="Status">' + STATUS.map(function (x) { return '<option value="' + x[0] + '"' + ((a.status || 'looking') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
@@ -865,6 +957,11 @@
     });
     h += '</ul>' + (pro ? '' : '<div class="unlock-row">' + lockBtn('Track deals with Pro') + '</div>') + '</section>';
     return h;
+  }
+  function priceTag(a) {
+    if (a.ad && a.ad.gone) return ' · <span class="badtxt">ad gone</span>';
+    var t = a.ad && TR.trend(a.ad);
+    return t && t.diff ? ' · <span class="' + (t.diff > 0 ? 'badtxt' : 'goodtxt') + '">' + (t.diff > 0 ? '↑ ' : '↓ ') + money(Math.abs(t.diff)) + '</span>' : '';
   }
   function csv() {
     var head = ['Car', 'VIN', 'Year', 'Make', 'Model', 'Trim', 'Odometer', 'Asking', 'Score', 'Verdict', 'Repairs low', 'Repairs high', 'Fair price', 'Open at', 'Aim for', 'Walk away above', 'Status', 'Resale', 'Profit at aim', 'Ad link', 'Updated'];
@@ -1000,6 +1097,9 @@
       else if (act === 'transfer') transfer();
       else if (act === 'attach-pass') { if (PASS.attach(b.dataset.sid, cur.id)) { render(); toast('Deal Pass moved to this car'); } }
       else if (act === 'open-car') { cur = list.filter(function (a) { return a.id === b.closest('[data-car]').dataset.car; })[0] || cur; decodeMsg = planErr = planMsg = ''; persist(); go('home'); }
+      else if (act === 'price-seen') { if (cur.ad && cur.ad.alert) cur.ad.alert.seen = true; persist(); render(); }
+      else if (act === 'price-use') { var al0 = cur.ad && cur.ad.alert; if (al0) { cur.vehicle.asking = al0.to; al0.seen = true; persist(); render(); toast('Asking price set to ' + money(al0.to)); } }
+      else if (act === 'price-check') { checkPrices(true); render(); }
       else if (act === 'csv') { csv(); toast('Spreadsheet downloaded'); }
       else if (act === 'biz-logo-del') { delete biz().logo; ST.saveSettings(settings); render(); }
       else if (act === 'add-comp') { (cur.comps = cur.comps || []).push({}); persist(); render(); var ins = document.querySelectorAll('.comp input'); if (ins.length) ins[ins.length - 2].focus(); }
@@ -1210,6 +1310,8 @@
   // A restore or transfer link opened in a tab where the app is already open only changes the #part.
   window.addEventListener('hashchange', function () { if (/unlock=/.test(location.hash)) claimLink(); });
   PASS.refreshPro().then(function (r) { if (r.length) render(); }, function () {});
+  setTimeout(function () { checkPrices(false); }, 2000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkPrices(false); });
   // Links from the public problems pages: ?make=NISSAN&model=Rogue[&year=2015] starts a check of that car.
   (function fromLink() {
     var q = new URLSearchParams(location.search), make = q.get('make'), model = q.get('model');

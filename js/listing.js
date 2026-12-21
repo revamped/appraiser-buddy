@@ -132,8 +132,11 @@
   function fromUrl(url) {
     var u;
     try { u = new URL(url); } catch (e) { return {}; }
-    var slug = decodeURIComponent(u.pathname).replace(/[-_\/+]+/g, ' ');
+    // AutoTrader slugs end in a category code and an id ("...-gasoline-cat_ma67gr2013...-fc985375-..."): not words.
+    var path = decodeURIComponent(u.pathname).replace(/[-_]cat_[a-z0-9]+.*$/i, '').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '');
+    var slug = path.replace(/[-_\/+]+/g, ' ');
     var f = fromText(slug, { noTrim: !/(19|20)\d\d/.test(slug) });
+    if (f.trim && /^(?:gasoline|gas|petrol|diesel|hybrid|electric)\b/i.test(f.trim)) delete f.trim;
     ['price', 'mileage', 'mileageUnit', 'vin', 'disp'].forEach(function (k) { delete f[k]; });
     return f;
   }
@@ -265,6 +268,11 @@
     out.conflicts = [];
     if (out.trans === 'manual' && saysAuto) out.conflicts.push({ field: 'trans', spec: 'manual', text: 'auto' });
     else if (out.trans && out.trans !== 'manual' && saysManual && !saysAuto) out.conflicts.push({ field: 'trans', spec: out.trans, text: 'manual' });
+    // A price in the seller's own words ("Asking $3,500 OBO") that's far from the price field: the field may be a typo,
+    // a stale edit or a bait price.
+    var said = d.match(/(?:asking|price|selling for)\W{0,4}(?:is\W{0,2})?\$\s?(\d{1,3}(?:,\d{3})+|\d{3,6})\b|\$\s?(\d{1,3}(?:,\d{3})+|\d{3,6})(?:\.\d\d)?\s*(?:obo|o\.b\.o|firm|or best offer|negotiable)\b/i);
+    var saidPrice = said ? +(said[1] || said[2]).replace(/,/g, '') : null;
+    if (out.price && saidPrice >= 300 && Math.abs(saidPrice - out.price) / out.price > 0.1) out.conflicts.push({ field: 'asking', spec: out.price, text: saidPrice });
     if (!out.conflicts.length) delete out.conflicts;
     if (out.image && url) { try { out.image = new URL(out.image, url).href; } catch (e) { /* keep */ } }
     out.url = url || null;

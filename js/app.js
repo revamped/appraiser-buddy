@@ -360,6 +360,7 @@
       if (m.note) h += '<p class="note-line warn">' + esc(m.note) + '</p>';
       (imp.found.conflicts || []).forEach(function (c) {
         if (c.field === 'trans') h += '<p class="note-line warn">The ad\'s details say <b>' + (c.spec === 'manual' ? 'manual' : 'automatic') + '</b>, but the seller\'s description says <b>' + (c.text === 'manual' ? 'manual' : 'automatic') + '</b>. Ask which it is: I\'ve left the transmission unticked.</p>';
+        if (c.field === 'asking') h += '<p class="note-line warn">The ad\'s price is <b>' + money(c.spec) + '</b>, but the seller\'s description says <b>' + money(c.text) + '</b>. Ask which is the real price before you go: I\'ve left the asking price unticked.</p>';
       });
       if (m.priceChange) {
         var pc = m.priceChange;

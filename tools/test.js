@@ -432,6 +432,14 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     assert.deepStrictEqual(listing.parseHtml(mixed, url).conflicts, [{ field: 'trans', spec: 'manual', text: 'auto' }]);
     var honest = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Six-speed manual. Owner\'s manual included.');
     assert.strictEqual(listing.parseHtml(honest, url).conflicts, undefined);
+    // The price field says one thing, the seller's words another ("Asking $3,500 OBO" on a $2,000 ad).
+    var twoPrices = fx('listing-nextdata.html').replace('Clean, one owner.', 'Clean, one owner. Asking $3,500 OBO.');
+    assert.deepStrictEqual(listing.parseHtml(twoPrices, url).conflicts, [{ field: 'asking', spec: 11900, text: 3500 }]);
+    var samePrice = fx('listing-nextdata.html').replace('Clean, one owner.', 'Price: $11,900.00 + HST. Certification package $999.');
+    assert.strictEqual(listing.parseHtml(samePrice, url).conflicts, undefined);
+    // AutoTrader link slugs end in a category code: not a trim.
+    var slug = listing.fromUrl('https://www.autotrader.ca/offers/subaru-impreza-gasoline-cat_ma67gr201385va3695tr486476-fc985375-bc71-4296-afc7-8bc52b7d60d4');
+    assert.strictEqual(slug.make, 'SUBARU'); assert.strictEqual(slug.trim, undefined);
   } finally { global.fetch = saved; }
 });
 t('listing changes: fills blanks, keeps what the VIN said', function () {

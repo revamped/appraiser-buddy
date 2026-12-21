@@ -339,6 +339,12 @@ t('shield assess: classic scam is high risk', function () {
   assert.ok(ids.indexOf('price') >= 0 && ids.indexOf('vin-1HGCM82633A004352') >= 0, ids.join());
   assert.ok(r.flags.filter(function (f) { return /^phrase-/.test(f.id); }).length >= 3);
 });
+t('shield: financing talk is a curbsider sign only when the ad isn\'t from a registered dealer', function () {
+  var curb = shield.phraseFlags('Selling my car. Financing available, I have a few other cars too.');
+  assert.ok(curb.some(function (f) { return /curbsider/.test(f.text); }));
+  var dealer = shield.phraseFlags('FINANCING AVAILABLE. Advertised price includes the $22 OMVIC transaction fee. STK#11006');
+  assert.ok(!dealer.some(function (f) { return /curbsider/.test(f.text); }));
+});
 t('shield: "moving overseas, pick up in town" is a caution, not the shipping scam', function () {
   var local = shield.phraseFlags('Great condition. Moving overseas and unfortunately can\'t take it with us. Pick up Williamsburg.');
   assert.deepStrictEqual(local.map(function (f) { return f.level; }), ['caution']);

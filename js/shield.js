@@ -101,7 +101,9 @@
     [/no test ?drives?|no (?:mechanic|inspections?)|no lowballers?.*no test/i, 'caution', 'Refuses test drives or inspections.'],
     [/\b(?:salvage|rebuilt|branded|flood(?:ed)?|irreparable|non-?repairable|write-?off)\b/i, 'caution', 'Branded title (salvage / rebuilt / flood): worth much less and harder to insure.'],
     [/\bas[- ]is\b|no safety|not certified|needs (?:a )?safety|uncertified/i, 'caution', 'Sold "as-is" / without a safety certificate: budget for repairs to pass one.'],
-    [/(?:have|got|selling) (?:a few|several|other|more) (?:cars|vehicles)|(?:more|other) cars (?:for sale|available)|dealer price|we finance|financing available/i, 'caution', 'Sounds like a dealer posing as a private seller (curbsider): you lose dealer protections.'],
+    // Only a warning when the ad doesn't say it's from a registered dealer (financing talk is normal for one).
+    [/(?:have|got|selling) (?:a few|several|other|more) (?:cars|vehicles)|(?:more|other) cars (?:for sale|available)|dealer price|we finance|financing available/i, 'caution', 'Sounds like a dealer posing as a private seller (curbsider): you lose dealer protections.',
+      { skipIf: /\bOMVIC\b|\bUCDA\b|\bAMVIC\b|\bVSA\b|registered dealer|licen[cs]ed dealer|dealership|\bstk\s*#|\bstock\s*(?:#|number|no)/i }],
     [/first come,? first serve|lots of interest|many (?:buyers|people) (?:coming|interested)|other buyers? (?:coming|today)/i, 'caution', 'Pressure tactic: don\'t let it rush your checks.'],
     [/cash only.*(?:parking lot|meet (?:at|in))|meet (?:at|in) (?:a )?(?:parking lot|mall|gas station)/i, 'caution', 'Wants to meet in a public lot instead of their home: ask why.']
   ];
@@ -111,7 +113,8 @@
     PHRASES.forEach(function (p, i) {
       var m = String(text || '').match(p[0]);
       if (!m) return;
-      var soft = p[3] && !p[3].needs.test(String(text)) ? p[3].otherwise : null;
+      if (p[3] && p[3].skipIf && p[3].skipIf.test(String(text))) return;
+      var soft = p[3] && p[3].needs && !p[3].needs.test(String(text)) ? p[3].otherwise : null;
       out.push({ id: 'phrase-' + i, level: soft ? soft[0] : p[1], text: soft ? soft[1] : p[2], quote: m[0] });
     });
     return out;

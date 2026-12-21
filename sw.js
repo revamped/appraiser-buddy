@@ -3,7 +3,7 @@
  * background. Map, routing and VIN requests always go to the network (they need live data).
  * Bump CACHE when the file list changes.
  */
-var CACHE = 'appraiser-v19';
+var CACHE = 'appraiser-v20';
 var APP = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'js/data/checklists.js', 'js/data/maintenance.js', 'js/data/gotchas.js', 'js/data/dtc.js', 'js/obd.js', 'js/shield.js', 'js/listing.js', 'js/tracker.js', 'js/ocr.js', 'js/vin.js', 'js/route.js', 'js/score.js', 'js/store.js', 'js/market.js', 'js/pass.js', 'js/ui.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];

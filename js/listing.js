@@ -124,7 +124,7 @@
     else if (/\bFWD\b|front[- ]wheel/i.test(t)) out.drive = 'fwd';
     else if (/\bRWD\b|rear[- ]wheel/i.test(t)) out.drive = 'rwd';
     if (!out.fuel && /^(TESLA|POLESTAR|RIVIAN)$/.test(out.make || '')) out.fuel = 'ev';
-    var d = t.match(/\b([1-8]\.\d)\s?(?:L|litre|liter)\b/i);
+    var d = t.match(/\b([1-8]\.\d)\s?(?:L|litre|liter)\b(?!\s*\/\s*100)/i); // not fuel economy ("6.9 L/100 km")
     if (d) out.disp = +d[1];
     return out;
   }

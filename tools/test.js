@@ -383,6 +383,8 @@ t('listing fromText: typical ad titles and details', function () {
   var f = listing.fromText('2016 Range Rover Sport HSE $29,000 140,000 km');
   assert.deepStrictEqual([f.make, f.model, f.price, f.mileage], ['LAND ROVER', 'Range Rover', 29000, 140000]);
   assert.strictEqual(listing.fromText('2017 Honda CR-V EX-L, manual seats, CVT').trans, 'cvt', 'manual seats is not a manual gearbox');
+  assert.strictEqual(listing.fromText('2015 Lancer DE 9.6 l/100 km (city) 6.9 l/100 km (highway)').disp, undefined, 'fuel economy is not engine size');
+  assert.strictEqual(listing.fromText('2015 Lancer 2.0L, 6.9 L/100km highway').disp, 2.0);
 });
 t('listing site and fromUrl: reads the link', function () {
   assert.strictEqual(listing.site('https://www.facebook.com/marketplace/item/1/').fetchable, false);

@@ -406,6 +406,11 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     // Some dealers put only specs in the trim field: no trim then, rather than "MANUAL".
     var spec = fx('listing-nextdata.html').replace('GS Auto Hatchback 2.0L~ONE OWNER', 'MANUAL | BACK UP CAM | HTD SEATS');
     assert.notStrictEqual(listing.parseHtml(spec, url).trim, 'MANUAL');
+    // Spec says Manual, the seller's words say automatic (seen on real AutoTrader ads): flagged, not guessed.
+    var mixed = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Clean, one owner, automatic. Owner\'s manual included.');
+    assert.deepStrictEqual(listing.parseHtml(mixed, url).conflicts, [{ field: 'trans', spec: 'manual', text: 'auto' }]);
+    var honest = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Six-speed manual. Owner\'s manual included.');
+    assert.strictEqual(listing.parseHtml(honest, url).conflicts, undefined);
   } finally { global.fetch = saved; }
 });
 t('listing changes: fills blanks, keeps what the VIN said', function () {
@@ -516,6 +521,12 @@ t('gotchas: similar model names don\'t borrow problems', function () {
   assert.ok(ids('JEEP', 'Cherokee', 2015).indexOf('fca-24-tigershark') >= 0);
   assert.ok(ids('FORD', 'Transit Connect', 2015).indexOf('ford-35-pump') < 0);
   assert.ok(ids('FORD', 'Transit', 2016).indexOf('ford-35-pump') >= 0);
+  // Sportage: the 2011-2016 2.4 is port-injected (MPI), not the GDI engine in the big recall.
+  var sp = function (y, d) { return gotchas.match({ make: 'KIA', model: 'Sportage', year: y, disp: d, fuel: 'gas' }).map(function (h) { return h.rule.id; }); };
+  assert.deepStrictEqual(sp(2014, 2.4), ['hk-theta2-mpi']);
+  assert.deepStrictEqual(sp(2018, 2.4), ['hk-theta2-sportage-gdi']);
+  assert.deepStrictEqual(sp(2014, 2.0), ['hk-theta2-sportage']);
+  assert.ok(ids('KIA', 'Sorento', 2014).indexOf('hk-theta2') >= 0);
 });
 t('checklists: every check has its own id (shared ids made taps update the wrong row)', function () {
   var seen = {}, dup = [];

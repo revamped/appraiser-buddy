@@ -234,7 +234,7 @@
     }
     var nx = nextListing(html);
     if (nx) {
-      Object.keys(nx).forEach(function (k) { if (out[k] == null || k === 'description' && !out.description) out[k] = nx[k]; });
+      Object.keys(nx).forEach(function (k) { if (out[k] == null || k === 'description') out[k] = nx[k]; });
     }
     if (offer) {
       var price = num(offer.price != null ? offer.price : offer.lowPrice != null ? offer.lowPrice : offer.priceSpecification && offer.priceSpecification.price);
@@ -258,6 +258,14 @@
       if (out[k] == null) out[k] = fromTitle[k] != null ? fromTitle[k] : fromBody[k] != null ? fromBody[k] : fromLink[k] != null ? fromLink[k] : null;
     });
     if (out.mileage && !out.mileageUnit) out.mileageUnit = fromBody.mileageUnit || null;
+    // The ad's own words sometimes contradict its spec fields (AutoTrader ads saying "Manual" in the specs and
+    // "automatic transmission" in the description): flag it rather than guess.
+    var d = String(desc || '').replace(/owner'?s manuals?|manuals? (?:and|&) (?:keys|records)/gi, '');
+    var saysAuto = /\bauto(?:matic)?\b|\bcvt\b|\d-?speed auto/i.test(d), saysManual = /\bmanual\b|\bstick ?shift\b|\d-?speed man/i.test(d);
+    out.conflicts = [];
+    if (out.trans === 'manual' && saysAuto) out.conflicts.push({ field: 'trans', spec: 'manual', text: 'auto' });
+    else if (out.trans && out.trans !== 'manual' && saysManual && !saysAuto) out.conflicts.push({ field: 'trans', spec: out.trans, text: 'manual' });
+    if (!out.conflicts.length) delete out.conflicts;
     if (out.image && url) { try { out.image = new URL(out.image, url).href; } catch (e) { /* keep */ } }
     out.url = url || null;
     delete out.description;

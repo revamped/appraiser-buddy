@@ -358,6 +358,9 @@
       var m = imp.meta || {};
       h += '<p class="small"><b>From ' + esc(m.source || 'the ad') + '</b>' + (m.title ? ': ' + esc(m.title) : '') + '</p>';
       if (m.note) h += '<p class="note-line warn">' + esc(m.note) + '</p>';
+      (imp.found.conflicts || []).forEach(function (c) {
+        if (c.field === 'trans') h += '<p class="note-line warn">The ad\'s details say <b>' + (c.spec === 'manual' ? 'manual' : 'automatic') + '</b>, but the seller\'s description says <b>' + (c.text === 'manual' ? 'manual' : 'automatic') + '</b>. Ask which it is: I\'ve left the transmission unticked.</p>';
+      });
       if (m.priceChange) {
         var pc = m.priceChange;
         h += '<p class="note-line warn">Price ' + (pc.diff > 0 ? 'up ' : 'down ') + money(Math.abs(pc.diff)) + ' since you last imported it: ' + money(pc.from) + ' on ' + day(pc.since) + ', now ' + money(pc.to) + '.</p>';
@@ -509,6 +512,8 @@
     imp.car = cur.id;
     imp.found = found; imp.meta = meta; imp.changes = L.changes(cur.vehicle, found, settings.units); imp.picks = {};
     imp.changes.forEach(function (c) { imp.picks[c.field] = c.pick; });
+    // The ad contradicts itself: leave that field unticked and say so.
+    (found && found.conflicts || []).forEach(function (c) { imp.picks[c.field] = false; });
     var old = cur.ad && meta.url && TR.sameAd(cur.ad.url, meta.url) ? cur.ad : null;
     cur.ad = { url: meta.url || null, source: meta.source || 'the ad', title: meta.title || null, image: meta.image || null, at: Date.now(),
       prices: old ? old.prices || [] : [], checked: old ? old.checked : null };

@@ -11,7 +11,7 @@ The app has five tabs. Buddy, the mascot, gives a tip in plain language at each 
 1. **Home**: type the VIN and tap **Look up**.
    - Offline, it checks the VIN's format and check digit and reads the year and make.
    - Online, NHTSA's free vPIC service fills in the model, engine, drive and fuel. It rarely includes the transmission, so you're asked to confirm it.
-   - **Known issues for this car** lists traps for that model and year (73 rules in `js/data/gotchas.js`, covering the best-selling used trucks, SUVs and sedans, plus open safety recalls that the dealer fixes free). **Your plan** shows your progress through the four steps.
+   - **Known issues for this car** lists traps for that model and year (76 rules in `js/data/gotchas.js`, covering the best-selling used trucks, SUVs and sedans, plus open safety recalls that the dealer fixes free). **Your plan** shows your progress through the four steps.
    - **Before you go** (step 0 in **Your plan**, free) opens the import, seller-questions and Scam Shield screen:
      - **Import the ad** (also reachable from Home: "Have the ad? Import it"). Three ways in:
        - **Link:** paste it and tap **Get details**. With the listing reader set up (`listingProxy` in `js/config.js`, see below), the app reads the ad's schema.org car data, Open Graph tags and page text. Without it, or when a site blocks the reader, it still reads the link itself (Kijiji, Craigslist and others put "2015-nissan-rogue-sv-awd" in the address). Facebook Marketplace needs a login, so the app suggests screenshots.

@@ -351,6 +351,14 @@ t('shield: a short test drive "around the block" is flagged', function () {
   });
   assert.ok(!shield.phraseFlags('Can I take it on a 15-minute test drive, including the highway?').some(function (f) { return /short test drive/.test(f.text); }));
 });
+t('shield: an accident the ad admits is a caution; "no accidents" is not', function () {
+  ['Car had accident. Fully certified.', 'Minor accident in 2020, fixed at a body shop.', 'Accident history: rear bumper claim $1,800.'].forEach(function (x) {
+    assert.ok(shield.phraseFlags(x).some(function (f) { return /been in an accident/.test(f.text); }), x);
+  });
+  ['No accidents. Clean cloth interior.', 'Accident free, one owner.', 'A Vehicle History Report checks for accident history, money owed on the vehicle (lien), service records.', 'Accident history: none.', 'Never been in an accident.', 'No accident claims on Carfax.'].forEach(function (x) {
+    assert.ok(!shield.phraseFlags(x).some(function (f) { return /been in an accident/.test(f.text); }), x);
+  });
+});
 t('shield: "moving overseas, pick up in town" is a caution, not the shipping scam', function () {
   var local = shield.phraseFlags('Great condition. Moving overseas and unfortunately can\'t take it with us. Pick up Williamsburg.');
   assert.deepStrictEqual(local.map(function (f) { return f.level; }), ['caution']);

@@ -345,6 +345,12 @@ t('shield: financing talk is a curbsider sign only when the ad isn\'t from a reg
   var dealer = shield.phraseFlags('FINANCING AVAILABLE. Advertised price includes the $22 OMVIC transaction fee. STK#11006');
   assert.ok(!dealer.some(function (f) { return /curbsider/.test(f.text); }));
 });
+t('shield: a short test drive "around the block" is flagged', function () {
+  ['You are welcome to test drive the vehicle around the block for a short 4-5 minute test drive.', 'Quick test drive only.', 'Test drives limited to 5 minutes.'].forEach(function (x) {
+    assert.ok(shield.phraseFlags(x).some(function (f) { return /short test drive/.test(f.text); }), x);
+  });
+  assert.ok(!shield.phraseFlags('Can I take it on a 15-minute test drive, including the highway?').some(function (f) { return /short test drive/.test(f.text); }));
+});
 t('shield: "moving overseas, pick up in town" is a caution, not the shipping scam', function () {
   var local = shield.phraseFlags('Great condition. Moving overseas and unfortunately can\'t take it with us. Pick up Williamsburg.');
   assert.deepStrictEqual(local.map(function (f) { return f.level; }), ['caution']);

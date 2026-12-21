@@ -105,7 +105,8 @@
     [/(?:have|got|selling) (?:a few|several|other|more) (?:cars|vehicles)|(?:more|other) cars (?:for sale|available)|dealer price|we finance|financing available/i, 'caution', 'Sounds like a dealer posing as a private seller (curbsider): you lose dealer protections.',
       { skipIf: /\bOMVIC\b|\bUCDA\b|\bAMVIC\b|\bVSA\b|registered dealer|licen[cs]ed dealer|dealership|\bstk\s*#|\bstock\s*(?:#|number|no)/i }],
     [/first come,? first serve|lots of interest|many (?:buyers|people) (?:coming|interested)|other buyers? (?:coming|today)/i, 'caution', 'Pressure tactic: don\'t let it rush your checks.'],
-    [/cash only.*(?:parking lot|meet (?:at|in))|meet (?:at|in) (?:a )?(?:parking lot|mall|gas station)/i, 'caution', 'Wants to meet in a public lot instead of their home: ask why.']
+    [/cash only.*(?:parking lot|meet (?:at|in))|meet (?:at|in) (?:a )?(?:parking lot|mall|gas station)/i, 'caution', 'Wants to meet in a public lot instead of their home: ask why.'],
+    [/test ?drive around the block|(?:short|quick|brief) (?:\d+\s*(?:-|to)?\s*\d*[- ]?min(?:ute)?s? )?test ?drive|test ?drives? (?:are )?(?:limited|restricted) to/i, 'caution', 'Only a short test drive allowed. Many problems show only once the engine is hot and at highway speed: ask for 15 minutes including the highway, or a mechanic inspection before you buy.']
   ];
 
   function phraseFlags(text) {

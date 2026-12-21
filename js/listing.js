@@ -263,7 +263,8 @@
     if (out.mileage && !out.mileageUnit) out.mileageUnit = fromBody.mileageUnit || null;
     // The ad's own words sometimes contradict its spec fields (AutoTrader ads saying "Manual" in the specs and
     // "automatic transmission" in the description): flag it rather than guess.
-    var d = String(desc || '').replace(/owner'?s manuals?|manuals? (?:and|&) (?:keys|records)/gi, '');
+    var d = String(desc || '').replace(/owner'?s manuals?|manuals? (?:and|&) (?:keys|records)/gi, '')
+      .replace(/android ?auto|auto[- ]?(?:start|stop|dimming|dim|headlights?|lights?|climate|temp|wipers?|hold|high ?beams?|up|down|lock|park|pilot|trader)\b|\bauto (?:body|shop|repair|insurance|loan)/gi, '');
     var saysAuto = /\bauto(?:matic)?\b|\bcvt\b|\d-?speed auto/i.test(d), saysManual = /\bmanual\b|\bstick ?shift\b|\d-?speed man/i.test(d);
     out.conflicts = [];
     if (out.trans === 'manual' && saysAuto) out.conflicts.push({ field: 'trans', spec: 'manual', text: 'auto' });

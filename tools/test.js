@@ -432,6 +432,9 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     assert.deepStrictEqual(listing.parseHtml(mixed, url).conflicts, [{ field: 'trans', spec: 'manual', text: 'auto' }]);
     var honest = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Six-speed manual. Owner\'s manual included.');
     assert.strictEqual(listing.parseHtml(honest, url).conflicts, undefined);
+    // "Android Auto" is not an automatic gearbox (seen on a real 6-speed manual Audi ad).
+    var carplay = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', '6 speed manual. Wireless Android Auto and Apple CarPlay, auto headlights.');
+    assert.strictEqual(listing.parseHtml(carplay, url).conflicts, undefined);
     // The price field says one thing, the seller's words another ("Asking $3,500 OBO" on a $2,000 ad).
     var twoPrices = fx('listing-nextdata.html').replace('Clean, one owner.', 'Clean, one owner. Asking $3,500 OBO.');
     assert.deepStrictEqual(listing.parseHtml(twoPrices, url).conflicts, [{ field: 'asking', spec: 11900, text: 3500 }]);

@@ -448,7 +448,11 @@
       }
       if (r.trans) {
         if (!vehicle.trans || vehicle.transGuessed) possible = true;
-        else if (r.trans.indexOf(vehicle.trans) < 0) return;
+        else if (r.trans.indexOf(vehicle.trans) < 0) {
+          // Ads and VIN decoders often call a CVT or dual-clutch just "automatic": can't rule those out.
+          if (vehicle.trans === 'auto' && (r.trans.indexOf('cvt') >= 0 || r.trans.indexOf('dct') >= 0)) possible = true;
+          else return;
+        }
       }
       out.push({ rule: r, possible: possible });
     });

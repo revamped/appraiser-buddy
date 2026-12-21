@@ -527,6 +527,11 @@ t('gotchas: similar model names don\'t borrow problems', function () {
   assert.deepStrictEqual(sp(2018, 2.4), ['hk-theta2-sportage-gdi']);
   assert.deepStrictEqual(sp(2014, 2.0), ['hk-theta2-sportage']);
   assert.ok(ids('KIA', 'Sorento', 2014).indexOf('hk-theta2') >= 0);
+  // Ads call CVTs "automatic": a CVT problem is then possible, not ruled out. A manual still rules it out.
+  var rvr = function (tr) { return gotchas.match({ make: 'MITSUBISHI', model: 'RVR', year: 2014, trans: tr, fuel: 'gas' }); };
+  assert.deepStrictEqual(rvr('auto').map(function (h) { return [h.rule.id, h.possible]; }), [['mitsu-cvt', true]]);
+  assert.deepStrictEqual(rvr('cvt').map(function (h) { return [h.rule.id, h.possible]; }), [['mitsu-cvt', false]]);
+  assert.deepStrictEqual(rvr('manual'), []);
 });
 t('checklists: every check has its own id (shared ids made taps update the wrong row)', function () {
   var seen = {}, dup = [];

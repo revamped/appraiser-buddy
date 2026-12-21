@@ -359,6 +359,13 @@ t('shield: an accident the ad admits is a caution; "no accidents" is not', funct
     assert.ok(!shield.phraseFlags(x).some(function (f) { return /been in an accident/.test(f.text); }), x);
   });
 });
+t('shield: "as-lS" / "as 1s" is still as-is, and the odd spelling is flagged', function () {
+  var f = shield.phraseFlags('ROCK BOTTOM PRICES. PRICES ARE AS-lS UNLESS SAFETY PACKAGE PURCHASED. This vehicle is being sold "as 1s," unfit.');
+  assert.ok(f.some(function (x) { return /as-is/.test(x.text) && /without a safety/.test(x.text); }));
+  assert.ok(f.some(function (x) { return /spells "as-is" oddly/.test(x.text); }));
+  assert.ok(!shield.phraseFlags('Sold as is.').some(function (x) { return /oddly/.test(x.text); }));
+  assert.ok(shield.phraseFlags('Carfax shows only one minor cosmetic claim of $1,800.').some(function (x) { return /been in an accident/.test(x.text); }));
+});
 t('shield: "moving overseas, pick up in town" is a caution, not the shipping scam', function () {
   var local = shield.phraseFlags('Great condition. Moving overseas and unfortunately can\'t take it with us. Pick up Williamsburg.');
   assert.deepStrictEqual(local.map(function (f) { return f.level; }), ['caution']);
@@ -435,6 +442,7 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     // Some dealers put only specs in the trim field: no trim then, rather than "MANUAL".
     var spec = fx('listing-nextdata.html').replace('GS Auto Hatchback 2.0L~ONE OWNER', 'MANUAL | BACK UP CAM | HTD SEATS');
     assert.notStrictEqual(listing.parseHtml(spec, url).trim, 'MANUAL');
+    assert.strictEqual(listing.parseHtml(fx('listing-nextdata.html').replace('GS Auto Hatchback 2.0L~ONE OWNER', 'END OF YEAR SALE'), url).trim, 'GS');
     // Spec says Manual, the seller's words say automatic (seen on real AutoTrader ads): flagged, not guessed.
     var mixed = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Clean, one owner, automatic. Owner\'s manual included.');
     assert.deepStrictEqual(listing.parseHtml(mixed, url).conflicts, [{ field: 'trans', spec: 'manual', text: 'auto' }]);

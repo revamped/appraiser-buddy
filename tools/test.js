@@ -403,6 +403,9 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
       assert.strictEqual(f.siteMedian, 12800); assert.strictEqual(f.seller, 'Private');
       assert.ok(/Winter tires included/.test(f.text));
     });
+    // Some dealers put only specs in the trim field: no trim then, rather than "MANUAL".
+    var spec = fx('listing-nextdata.html').replace('GS Auto Hatchback 2.0L~ONE OWNER', 'MANUAL | BACK UP CAM | HTD SEATS');
+    assert.notStrictEqual(listing.parseHtml(spec, url).trim, 'MANUAL');
   } finally { global.fetch = saved; }
 });
 t('listing changes: fills blanks, keeps what the VIN said', function () {

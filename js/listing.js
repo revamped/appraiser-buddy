@@ -183,7 +183,7 @@
     var model = v.modelGroup || v.variant || v.model;
     if (model) out.model = /^[A-Z0-9 -]+$/.test(model) && model.length > 3 ? model.charAt(0) + model.slice(1).toLowerCase() : String(model);
     // Dealers stuff the trim field ("L Man MANUAL FWD 2.0L 4cyl~SAFETY CERTIFIE"): keep the words before the specs.
-    var tr = String(v.modelVersionInput || '').split(/[~*|(]|(?:^|\s)(?:man|manual|auto|automatic|cvt|dct|fwd|awd|4wd|4x4|rwd|\d\.\dl?|\d+cyl|\d+dr|sdn|sedan|hatchback|suv)\b/i)[0].trim();
+    var tr = String(v.modelVersionInput || '').split(/[~*|(,]|(?:^|\s)(?:man|manual|auto|automatic|cvt|dct|fwd|awd|4wd|4x4|rwd|\d\.\dl?|\d+cyl|\d+dr|sdn|sedan|hatchback|suv)\b/i)[0].trim();
     // ...or a sales slogan ("END OF YEAR SALE", "FULLY CERTIFIED WITH WARRANTY"): no trim then.
     if (tr && tr.length <= 30 && !/\b(?:sale|clearance|certified|warranty|special|deal|price|must see|low km|one owner|as[- ]?is|financ\w*|approved|reduced|new arrival)\b/i.test(tr)) out.trim = tr;
     if (+v.mileageInKmRaw > 0) { out.mileage = +v.mileageInKmRaw; out.mileageUnit = 'km'; }

@@ -442,6 +442,7 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     // Some dealers put only specs in the trim field: no trim then, rather than "MANUAL".
     var spec = fx('listing-nextdata.html').replace('GS Auto Hatchback 2.0L~ONE OWNER', 'MANUAL | BACK UP CAM | HTD SEATS');
     assert.notStrictEqual(listing.parseHtml(spec, url).trim, 'MANUAL');
+    assert.strictEqual(listing.parseHtml(fx('listing-nextdata.html').replace('GS Auto Hatchback 2.0L~ONE OWNER', 'L, Manual, Safety Inspection, Smooth Drive'), url).trim, 'L');
     assert.strictEqual(listing.parseHtml(fx('listing-nextdata.html').replace('GS Auto Hatchback 2.0L~ONE OWNER', 'END OF YEAR SALE'), url).trim, 'GS');
     // Spec says Manual, the seller's words say automatic (seen on real AutoTrader ads): flagged, not guessed.
     var mixed = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Clean, one owner, automatic. Owner\'s manual included.');

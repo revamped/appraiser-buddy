@@ -449,6 +449,10 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     assert.deepStrictEqual(listing.parseHtml(mixed, url).conflicts, [{ field: 'trans', spec: 'manual', text: 'auto' }]);
     var honest = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Six-speed manual. Owner\'s manual included.');
     assert.strictEqual(listing.parseHtml(honest, url).conflicts, undefined);
+    // Nor is a dealer called "... Auto Sales" (seen on Kijiji); and a colour is not a trim.
+    var dealer = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', 'Manual 5 speed. Welcome to Rom-Car Auto Sales. The Auto Source Ltd.');
+    assert.strictEqual(listing.parseHtml(dealer, url).conflicts, undefined);
+    assert.strictEqual(listing.parseHtml('<title>2013 Hyundai Elantra, White, Manual</title><body>178,000 km</body>', null).trim, undefined);
     // "Android Auto" is not an automatic gearbox (seen on a real 6-speed manual Audi ad).
     var carplay = fx('listing-nextdata.html').replace('"transmissionType": "Automatic"', '"transmissionType": "Manual"').replace('Clean, one owner.', '6 speed manual. Wireless Android Auto and Apple CarPlay, auto headlights.');
     assert.strictEqual(listing.parseHtml(carplay, url).conflicts, undefined);

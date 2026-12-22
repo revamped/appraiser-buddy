@@ -12,7 +12,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
   }
   function settings() {
-    var d = { units: 'km', currency: '$', voice: true };
+    var d = { units: 'km', currency: '$', voice: true, region: 'ON', plates: 60 };
     try { var s = JSON.parse(localStorage.getItem(SKEY)); if (s) for (var k in s) d[k] = s[k]; } catch (e) { /* defaults */ }
     return d;
   }

@@ -43,7 +43,11 @@ The app has five tabs. Buddy, the mascot, gives a tip in plain language at each 
      Each result becomes a check in the report.
    - To try the check without an adapter, add `?obdsim=cleared`, `?obdsim=clean` or `?obdsim=mil` to the URL to use a simulated adapter.
 3. **Drive**: the 15-Minute Diagnostic Loop (below). Each leg has checks that match the drivetrain, with the model's known issues at the top. **Read aloud** speaks a leg's brief.
-4. **Price**: enter 3–5 similar listings. Search shortcuts open Google, Facebook Marketplace, CarGurus and AutoTrader.
+4. **Price**: starts with the **all-in price** (`js/total.js`): asking price, dealer fees, certification, sales tax, plates and, with a pass, the repairs you found. The seller type, safety certificate and certification fee are read from the ad and can be changed.
+   - Ontario is built in: 13% HST at a dealer; on a private sale, 13% of the price or the wholesale value, whichever is higher. Elsewhere, type in your own rates.
+   - The plates figure is an editable estimate, not an official fee.
+
+   Then enter 3–5 similar listings. Search shortcuts open Google, Facebook Marketplace, CarGurus and AutoTrader.
    - With 3 or more listings that differ in mileage, the app fits price against mileage to estimate a fair price at this car's mileage. Otherwise it uses the median.
    - It also says whether the asking price is above or below the market.
 5. **Report**: the condition score, a verdict (any deal-breaker means "walk away or get an inspection"), the problems found, and the total repairs.
@@ -64,7 +68,8 @@ The app has five tabs. Buddy, the mascot, gives a tip in plain language at each 
 | Test-drive loop planning and Google Maps hand-off | — |
 | Median price of your listings | Fair price for this car's mileage, and whether the asking price is too high |
 | Score, verdict, list of problems | Repair totals, offer ladder, offer script, PDF/share |
-| Garage: list of saved cars | Pro: your logo on reports, client name, flip profit, deal status, CSV export |
+| All-in price without repairs; shortlist ranked by all-in price, condition, mileage, age and safety certificate, with a budget | Repairs in the all-in price |
+| Rule out / put back cars | Pro: your logo on reports, client name, flip profit, deal status, CSV export |
 
 There are two passes, both one-time with nothing to renew:
 - **Deal Pass** ($7.99): one car, forever
@@ -159,6 +164,7 @@ They use plain HTML and CSS (`css/pages.css`), with no JavaScript, canonical lin
 | `js/route.js` | Loop planner (geocode, anchors, scoring, OSRM evaluation, Google/OSM links) |
 | `js/score.js` | Score, verdict, offer ladder and offer script |
 | `js/store.js` | localStorage for appraisals and settings; IndexedDB for photos |
+| `js/total.js` | All-in price, reading the seller and certificate from an ad, and the shortlist ranking |
 | `js/market.js` | Fair price from comparable listings (mileage fit or median), price verdict, search links |
 | `js/pass.js`, `js/config.js` | Passes: checking the signed token, checkout links, demo mode; shop settings |
 | `js/listing.js`, `js/ocr.js` | Listing import: page, link and text parsers, and what to fill in; the screenshot reader |

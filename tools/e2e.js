@@ -472,6 +472,53 @@ function osrm() {
   assert.ok(/ad is gone/.test(await p7.textContent('#price-alert')));
   await ctx7.close();
 
+  // ---- All-in price and the shortlist ----
+  var ctx8 = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2 });
+  var p8 = await ctx8.newPage();
+  p8.on('pageerror', function (e) { errors.push(e.message); });
+  await p8.goto(base);
+  await p8.evaluate(function () {
+    var car = function (id, year, make, model, asking, odo, deal, extra) {
+      var c = { id: id, created: 1, updated: 1, vehicle: { year: year, make: make, model: model, asking: asking, odo: odo, trans: 'manual', transKnown: true, fuel: 'gas', drive: 'fwd' }, state: {}, photos: {}, deal: deal };
+      for (var k in extra) c[k] = extra[k]; return c;
+    };
+    localStorage.setItem('ab.appraisals', JSON.stringify([
+      car('a', 2015, 'MITSUBISHI', 'Lancer', 5998, 179352, { seller: 'dealer', cert: 'no', certCost: 999 }),
+      car('b', 2015, 'FORD', 'Focus', 5990, 154019, { seller: 'dealer', cert: 'yes' }, { ad: { url: 'https://www.autotrader.ca/offers/x', prices: [] } }),
+      car('c', 2013, 'HYUNDAI', 'Elantra', 5200, 123500, { seller: 'private', cert: 'yes' }, { ad: { url: 'https://www.autotrader.ca/offers/y', gone: Date.now(), prices: [] } }),
+      car('d', 2014, 'KIA', 'Soul', null, null, null),
+      car('e', 2010, 'SUBARU', 'Impreza', 9000, 250000, null, { prep: { listing: 'Sold as is. Safety package $799. Buy report Seller Dealer' }, status: 'passed' })]));
+    localStorage.setItem('ab.current', 'a');
+  });
+  await p8.reload();
+  assert.ok(/Really costs about \$7,967/.test(await p8.textContent('.allin-line')), await p8.textContent('.allin-line'));
+  await p8.click('.allin-line');
+  var ai = await p8.textContent('#allin-out');
+  ['$7,967', 'Certification package', '$999', 'Sales tax (13%)', '$910'].forEach(function (x) { assert.ok(ai.indexOf(x) >= 0, x + ' in ' + ai); });
+  await p8.fill('#f-d-fees', '400');
+  assert.ok(/\$8,419/.test(await p8.textContent('#allin-out')), 'updates while typing');
+  await p8.fill('#f-d-fees', '');
+  await p8.selectOption('#f-d-seller', 'private');
+  await p8.fill('#f-d-wholesale', '7000');
+  assert.ok(/on the wholesale value/.test(await p8.textContent('#allin-out')));
+  await p8.selectOption('#f-d-seller', 'dealer');
+  assert.ok(/\$7,967/.test(await p8.textContent('#allin-out')));
+  if (SHOTS) await p8.screenshot({ path: path.join(SHOTS, '14-allin.png'), fullPage: true });
+  await p8.goto(base + '#garage'); await p8.reload();
+  var names = function () { return p8.$$eval('.g-car', function (l) { return l.map(function (x) { return x.dataset.car; }).join(); }); };
+  assert.strictEqual(await names(), 'b,a,c,d,e');
+  assert.ok(/\$11,133/.test(await p8.textContent('.g-car[data-car=e]')), 'an older import gets its fees from the saved ad text');
+  assert.ok(/Ad is gone/.test(await p8.textContent('.g-car[data-car=c]')));
+  assert.ok(/Add the asking price/.test(await p8.textContent('.g-car[data-car=d]')));
+  await p8.fill('#f-s-budget', '7500'); await p8.press('#f-s-budget', 'Tab');
+  assert.ok(/\$467 over budget/.test(await p8.textContent('.g-car[data-car=a]')), await p8.textContent('.g-car[data-car=a]'));
+  if (SHOTS) await p8.screenshot({ path: path.join(SHOTS, '15-shortlist.png'), fullPage: true });
+  await p8.click('.g-car[data-car=b] [data-act=rule-out]');
+  assert.ok((await names()).indexOf('a,') === 0, 'a ruled-out car drops');
+  await p8.click('.g-car[data-car=b] [data-act=rule-out]');
+  assert.ok((await names()).indexOf('b,') === 0, 'and can be put back');
+  await ctx8.close();
+
   // "Share to Appraiser Buddy" from another app goes through the service worker.
   var ctx4 = await browser.newContext({ viewport: { width: 400, height: 860 } });
   var p4 = await ctx4.newPage();

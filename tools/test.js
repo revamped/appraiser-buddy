@@ -466,6 +466,48 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     assert.strictEqual(slug.make, 'SUBARU'); assert.strictEqual(slug.trim, undefined);
   } finally { global.fetch = saved; }
 });
+var total = require('../js/total.js');
+t('all-in: dealer, private and uncertified cars', function () {
+  var d = total.allIn({ price: 5990, seller: 'dealer', cert: 'yes', plates: 60, region: 'ON' });
+  assert.deepStrictEqual(d.total, [6829, 6829]);
+  // The dealer's certification package is taxed too.
+  assert.deepStrictEqual(total.allIn({ price: 5998, seller: 'dealer', cert: 'no', certCost: 999, region: 'ON' }).total, [7907, 7907]);
+  // Ontario private sale: 13% of the wholesale value when that's higher than the price; plus an inspection.
+  var p = total.allIn({ price: 2000, seller: 'private', cert: 'no', wholesale: 5000, region: 'ON', repairs: [400, 900] });
+  assert.deepStrictEqual(p.total, [2000 + 650 + 100 + 400, 2000 + 650 + 150 + 900]);
+  assert.strictEqual(total.allIn({ price: 5000, seller: 'private', cert: 'yes', wholesale: 3000, region: 'ON' }).total[0], 5650);
+  assert.ok(total.allIn({ price: 5000, seller: 'private', region: 'ON' }).ask.some(function (x) { return /wholesale/.test(x); }));
+  // Elsewhere: your own rates, and no made-up tax before they're set.
+  assert.deepStrictEqual(total.allIn({ price: 5000, seller: 'private', cert: 'yes', region: 'other' }).total, [5000, 5000]);
+  assert.deepStrictEqual(total.allIn({ price: 5000, seller: 'private', cert: 'yes', region: 'other', taxPrivate: 0, taxDealer: 5 }).total, [5000, 5000]);
+  assert.deepStrictEqual(total.allIn({ price: 5000, seller: 'dealer', cert: 'yes', region: 'other', taxPrivate: 0, taxDealer: 5 }).total, [5250, 5250]);
+  assert.strictEqual(total.allIn({ price: 0 }), null);
+});
+t('all-in: reads the seller and the safety certificate from the ad', function () {
+  function r(x, s) { var d = total.readDeal(x, s); return [d.seller, d.cert, d.certCost].join(); }
+  assert.strictEqual(r('FULLY CERTIFIED WITH WARRANTY. NO ADDITIONAL CERTIFICATION FEE.', 'Dealer'), 'dealer,yes,');
+  assert.strictEqual(r('Certification Package – $999 + Taxes. This vehicle is currently not certified and not drivable until certified.', 'Dealer'), 'dealer,no,999');
+  assert.strictEqual(r('PRICES ARE AS-lS UNLESS OPTIONAL SAFETY PACKAGE PURCHASED FOR $799.', 'Dealer'), 'dealer,no,799');
+  assert.strictEqual(r('Safety Inspection Can Be Arranged. As is. 2.0 L, Manual, Safety Inspection, Smooth Drive Hamilton $ 4,399', 'Dealer'), 'dealer,no,');
+  assert.strictEqual(r('AS TRADED - YOU CERTIFY, YOU SAVE!!!', 'Dealer'), 'dealer,no,');
+  assert.strictEqual(r('Non-smoker, Safetied', 'PrivateSeller'), 'private,yes,');
+  assert.strictEqual(r('Safetied 1 yr ago, with work done to brakes', 'PrivateSeller'), 'private,no,');
+  assert.strictEqual(r('Runs great. Certified pre-owned cars for sale. Safety & Security: ABS. Open safety recalls', 'PrivateSeller'), 'private,,');
+  assert.strictEqual(r('BEING SOLD CERTIFIED. Listed By The Auto Source Ltd. Dealer Reveal phone number', null), 'dealer,yes,');
+  assert.strictEqual(r('Buy report Seller Private seller Oakville', null), 'private,,');
+  assert.strictEqual(r('Nice car. Listed By K Kaitlin Owner View all listings', null), 'private,,');
+});
+t('shortlist: ranks by cost and condition, with ruled-out cars last', function () {
+  var car = function (id, o) { var c = { id: id, mid: 7000, km: 150000, year: 2015, score: 100, checked: 0, cert: 'yes', risk: 0, out: null }; for (var k in o) c[k] = o[k]; return c; };
+  var ids = function (l, o) { return total.rank(l, o || { year: 2026 }).map(function (r) { return r.id; }).join(); };
+  assert.strictEqual(ids([car('dear', { mid: 9000 }), car('cheap', { mid: 5000 })]), 'cheap,dear');
+  assert.strictEqual(ids([car('highkm', { km: 240000 }), car('lowkm', { km: 90000 })]), 'lowkm,highkm');
+  assert.strictEqual(ids([car('unseen'), car('good', { checked: 60, score: 95 }), car('rough', { checked: 60, score: 30 })]), 'good,unseen,rough');
+  assert.strictEqual(ids([car('gone', { mid: 1000, out: 'gone' }), car('none', { mid: null }), car('ok', { mid: 9000 })]), 'ok,gone,none');
+  var r = total.rank([car('a', { mid: 8500, cert: 'no', risk: 1 }), car('b')], { year: 2026, budget: 8000 });
+  assert.strictEqual(r[0].id, 'b'); assert.ok(r[0].plus.indexOf('Lowest all-in') >= 0);
+  assert.deepStrictEqual(r[1].minus.slice(0, 3), [{ over: 500 }, 'No safety', 'Major known issue to check']);
+});
 t('listing changes: fills blanks, keeps what the VIN said', function () {
   var found = { year: 2016, make: 'HONDA', model: 'Civic', trim: 'EX', price: 13900, mileage: 61200, mileageUnit: 'mi', trans: 'cvt', fuel: 'gas', drive: 'fwd' };
   var blank = listing.changes({ trans: 'auto', fuel: 'gas', drive: 'fwd', transKnown: false }, found, 'km');

@@ -402,3 +402,15 @@ a.btn { text-decoration: none; }
 .price-hist li:last-child { border-bottom: 0; }
 .price-hist span { color: var(--muted); }
 .price-hist em { font-style: normal; font-weight: 800; }
+
+.allin { list-style: none; margin: .4rem 0 .7rem; padding: 0; }
+.allin li { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.allin li:last-child { border-bottom: 0; }
+.allin small { display: block; color: var(--muted); font-size: .78rem; }
+.allin b { white-space: nowrap; }
+.allin-line { margin: .5rem 0 0; }
+.g-rank { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; margin-right: .4rem; border-radius: 999px; background: var(--violet); color: var(--card); font-style: normal; font-size: .8rem; }
+.g-open small.g-all { color: var(--ink); font-size: .92rem; }
+.g-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
+.g-acts { display: flex; gap: 1.2rem; margin-top: .3rem; }
+.g-car.out { opacity: .65; }

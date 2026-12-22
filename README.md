@@ -167,6 +167,7 @@ They use plain HTML and CSS (`css/pages.css`), with no JavaScript, canonical lin
 | `js/vin.js` | VIN validation, check digit, model year, WMI → make, and the vPIC decode |
 | `js/route.js` | Loop planner (geocode, anchors, scoring, OSRM evaluation, Google/OSM links) |
 | `js/score.js` | Score, verdict, offer ladder and offer script |
+| `fonts/` | Plus Jakarta Sans, served with the app (SIL Open Font License) |
 | `js/store.js` | localStorage for appraisals and settings; IndexedDB for photos |
 | `js/total.js` | All-in price, reading the seller and certificate from an ad, and the shortlist ranking |
 | `js/backup.js` | Building, checking and merging backup files |

@@ -472,6 +472,14 @@ function osrm() {
   assert.ok(/ad is gone/.test(await p7.textContent('#price-alert')));
   await ctx7.close();
 
+  // ---- Opening the app contacts nobody else, and the font comes with it ----
+  var ctxF = await browser.newContext(), pF = await ctxF.newPage(), outside = [];
+  ctxF.on('request', function (r) { if (/^http/.test(r.url()) && r.url().indexOf(new URL(base).origin) !== 0) outside.push(r.url()); });
+  await pF.goto(base, { waitUntil: 'networkidle' });
+  assert.deepStrictEqual(outside, []);
+  assert.deepStrictEqual(await pF.evaluate(function () { return document.fonts.ready.then(function () { return Array.from(document.fonts).filter(function (f) { return f.status === 'loaded'; }).map(function (f) { return f.family.replace(/"/g, ''); }); }); }), ['Plus Jakarta Sans']);
+  await ctxF.close();
+
   // ---- All-in price and the shortlist ----
   var ctx8 = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2 });
   var p8 = await ctx8.newPage();

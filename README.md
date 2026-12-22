@@ -94,6 +94,10 @@ Settings → **Passes & purchases** lists your passes and has three options:
 
 The paywall also has an "Already bought a pass? Restore it" link.
 
+### Backup
+
+Home → **Backup** saves every car, note and photo, plus settings, in one file (`js/backup.js`). **Send a copy** shares it to email or a cloud drive. **Restore a backup** adds the cars to what's on the phone; if a car is in both, the newer copy is kept. Everything read from a backup file is checked and cleaned first. Passes aren't included: use Restore purchases or Move to another phone.
+
 ### Turning on the listing reader
 
 Browsers can't read other sites' pages, so links go through a small worker, `server/listing-worker.js`:
@@ -165,6 +169,7 @@ They use plain HTML and CSS (`css/pages.css`), with no JavaScript, canonical lin
 | `js/score.js` | Score, verdict, offer ladder and offer script |
 | `js/store.js` | localStorage for appraisals and settings; IndexedDB for photos |
 | `js/total.js` | All-in price, reading the seller and certificate from an ad, and the shortlist ranking |
+| `js/backup.js` | Building, checking and merging backup files |
 | `js/market.js` | Fair price from comparable listings (mileage fit or median), price verdict, search links |
 | `js/pass.js`, `js/config.js` | Passes: checking the signed token, checkout links, demo mode; shop settings |
 | `js/listing.js`, `js/ocr.js` | Listing import: page, link and text parsers, and what to fill in; the screenshot reader |

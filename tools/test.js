@@ -466,6 +466,28 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
     assert.strictEqual(slug.make, 'SUBARU'); assert.strictEqual(slug.trim, undefined);
   } finally { global.fetch = saved; }
 });
+var backup = require('../js/backup.js');
+t('backup: round trip, merge and a file that has been tampered with', function () {
+  var img = 'data:image/jpeg;base64,AAAA';
+  var car = function (id, up, o) { var c = { id: id, created: 1, updated: up, vehicle: { make: 'KIA', year: 2015, asking: 5000 }, state: { tires: { status: 'issue', note: 'Said "24\'\' rims" <ok>', cost: [100, 200] } }, photos: { tires: ['p' + id] }, leg: 0, route: null }; for (var k in o) c[k] = o[k]; return c; };
+  var cars = [car('car1', 5), car('car2', 5)];
+  var b = backup.parse(backup.build(cars, { units: 'km', budget: 8000 }, { pcar1: img, pcar2: img, stray: img }, 9).join(''));
+  assert.deepStrictEqual(b.cars, cars);
+  assert.deepStrictEqual(b.photos, { pcar1: img, pcar2: img });
+  assert.strictEqual(b.settings.budget, 8000); assert.strictEqual(b.made, 9);
+  // The newer copy wins either way; an untouched blank car makes room.
+  var m = backup.merge([{ id: 'blank', updated: 99, vehicle: { trans: 'auto' }, state: {}, photos: {}, prep: { skip: {}, answers: {}, checks: {}, footer: true } }, car('car1', 4, { photos: { x: ['pold'] } }), car('car2', 6, { status: 'bought' }), car('mine', 1)], b.cars.concat(car('car3', 1)));
+  assert.strictEqual(m.list.map(function (c) { return c.id + c.updated; }).join(), 'car15,car26,mine1,car31');
+  assert.deepStrictEqual([m.added, m.updated, m.kept, m.dropped], [1, 1, 1, ['pold']]);
+  assert.strictEqual(m.list[1].status, 'bought');
+  assert.throws(function () { backup.parse('{"app":"appraiser-buddy","cars":[{"id"'); }, /complete backup/);
+  assert.throws(function () { backup.parse('{"cars":[]}'); }, /isn't an Appraiser Buddy/);
+  assert.throws(function () { backup.parse('{"app":"appraiser-buddy","version":2,"cars":[]}'); }, /newer version/);
+  var bad = backup.parse(JSON.stringify({ app: 'appraiser-buddy', cars: [car('"><img>', 1), car('good', 1, { ad: { url: 'javascript:alert(1)', at: '<b>' }, state: { a: { status: '"x', cost: ['<i>', 3] } }, photos: { a: ['ok1', '"><b>'], b: 'zz' }, route: { totalMin: 5 } })],
+    settings: { biz: { logo: '"><script>' } }, photos: { ok1: 'data:text/html;base64,AAAA' } }));
+  assert.strictEqual(bad.cars.length, 1);
+  assert.deepStrictEqual([bad.cars[0].ad, bad.cars[0].state.a, bad.cars[0].photos, bad.cars[0].route, bad.photos, bad.settings.biz], [{ url: '', at: null }, { cost: [0, 3] }, { a: ['ok1'], b: [] }, null, {}, {}]);
+});
 var total = require('../js/total.js');
 t('all-in: dealer, private and uncertified cars', function () {
   var d = total.allIn({ price: 5990, seller: 'dealer', cert: 'yes', plates: 60, region: 'ON' });

@@ -50,9 +50,12 @@
       });
     });
   }
-  function putPhoto(blob) { var id = 'p' + uid(); return tx('readwrite', function (s) { s.put(blob, id); }).then(function () { return id; }); }
-  function getPhoto(id) { return tx('readonly', function (s) { return s.get(id); }); }
+  function putPhoto(blob, id) { id = id || 'p' + uid(); return tx('readwrite', function (s) { s.put(blob, id); }).then(function () { return id; }); }
+  function getPhoto(id) { return tx('readonly', function (s) { return s.get(id); }).then(function (b) { return b instanceof Blob ? b : null; }); }
   function delPhoto(id) { return tx('readwrite', function (s) { s.delete(id); }); }
+
+  // Ask the browser not to clear our data when the phone runs low on space (it may say no).
+  function keep() { try { if (navigator.storage && navigator.storage.persist) return navigator.storage.persist().catch(function () { return false; }); } catch (e) { /* ignore */ } return Promise.resolve(false); }
 
   // Downscale to at most `max` px on the long side, JPEG ~80%: a phone photo goes from ~4 MB to ~200 KB.
   function resize(file, max) {
@@ -73,5 +76,5 @@
   }
 
   (root.AB = root.AB || {}).store = { load: load, save: save, settings: settings, saveSettings: saveSettings, current: current,
-    setCurrent: setCurrent, blank: blank, putPhoto: putPhoto, getPhoto: getPhoto, delPhoto: delPhoto, resize: resize };
+    setCurrent: setCurrent, blank: blank, putPhoto: putPhoto, getPhoto: getPhoto, delPhoto: delPhoto, keep: keep, resize: resize };
 })(this);

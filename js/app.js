@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var AB = window.AB, CL = AB.checklists, G = AB.gotchas, R = AB.route, S = AB.score, V = AB.vin, ST = AB.store;
-  var MT = AB.maintenance, TR = AB.tracker, TL = AB.total, M = AB.market, PASS = AB.pass, U = AB.ui, OBD = AB.obd, SH = AB.shield, L = AB.listing, CFG = window.AB_CONFIG || PASS.CONFIG;
+  var MT = AB.maintenance, TR = AB.tracker, TL = AB.total, BK = AB.backup, M = AB.market, PASS = AB.pass, U = AB.ui, OBD = AB.obd, SH = AB.shield, L = AB.listing, CFG = window.AB_CONFIG || PASS.CONFIG;
   var scanning = false, scanMsg = '', scanFrac = 0, scanErr = '', adapterHelp = false;
   var simName = (location.search.match(/[?&]obdsim=(\w+)/) || [])[1]; // demo/test: ?obdsim=cleared|clean|mil
 
@@ -202,7 +202,7 @@
       '</div></section>';
     if (list.length > 1) h += '<button class="card garage-link" data-act="tab" data-tab="garage">' + I('report') + '<span><b>Your shortlist</b><small>' + list.length + ' cars, ranked by real cost and condition</small></span>' + I('arrow', 'chev') + '</button>';
 
-    h += passesCard() + businessCard();
+    h += backupCard() + passesCard() + businessCard();
     h += '<p class="small center"><a href="problems/">Browse known problems by make and model</a></p>';
     h += '<details class="card settings"><summary>' + I('gear') + '<h2>Settings & saved cars</h2></summary><div class="grid">' +
       select('s-units', 'Units', settings.units, [['km', 'km and km/h'], ['mi', 'miles and mph']]) +
@@ -892,6 +892,89 @@
     else { copyText(link); done(); }
   }
 
+  // ---------- backup ----------
+  var backingUp = false;
+  function lastBackup() { return +localStorage.getItem('ab.backup') || 0; }
+  function changedSince(t) { return list.filter(function (a) { return !BK.isBlank(a) && a.updated > t; }).length; }
+  function backupCard() {
+    var last = lastBackup(), n = changedSince(last), big = list.some(function (a) { return a.updated > last && Object.keys(a.state).length >= 10; });
+    var when = last ? 'Last backup ' + new Date(last).toLocaleDateString([], { month: 'short', day: 'numeric' }) + (n ? ' · ' + n + (n > 1 ? ' cars' : ' car') + ' changed since' : ' · up to date') : 'Your cars are only saved on this phone';
+    return '<details class="card passes" id="backup-card" data-card="backup"' + (openCard.backup || big ? ' open' : '') + '><summary>' + I('report') + '<h2>Backup</h2></summary>' +
+      '<p class="' + (big ? 'note-line warn' : 'small muted') + '" id="backup-when">' + when + (big ? '. You\'ve done a lot of checks, so save a copy.' : '') + '</p>' +
+      '<p class="small">One file with every car, note and photo. Keep it somewhere safe, like your email or cloud drive.</p>' +
+      '<div class="row-btns"><button class="btn primary" data-act="backup-save">Save a backup</button>' +
+      (canSendFile() ? '<button class="btn" data-act="backup-send">Send a copy</button>' : '') +
+      '<label class="btn">Restore a backup<input type="file" data-act="backup-open" hidden></label></div>' +
+      '<p class="small muted">It holds your notes, addresses and seller messages, so only share it with people you trust. Passes aren\'t in it.</p></details>';
+  }
+  function canSendFile() {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] })); } catch (e) { return false; }
+  }
+  function readUrl(blob) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(blob); });
+  }
+  function saveBackup(send) {
+    if (backingUp) return;
+    var cars = list.filter(function (a) { return !BK.isBlank(a); });
+    if (!cars.length) { toast('There\'s nothing to back up yet.'); return; }
+    backingUp = true; ST.keep();
+    var photos = {}, missing = 0, at = Date.now(), n = 0;
+    // One photo at a time, so a full garage doesn't fill the phone's memory.
+    cars.reduce(function (p, c) { return p.concat(BK.photoIds(c)); }, []).reduce(function (chain, id) {
+      return chain.then(function () { return ST.getPhoto(id); }).then(function (b) {
+        if (!(b instanceof Blob)) { missing++; return; }
+        return readUrl(b).then(function (u) { photos[id] = u; n++; });
+      }, function () { missing++; });
+    }, Promise.resolve()).then(function () {
+      var parts = BK.build(cars, settings, photos, at), name = 'appraiser-buddy-backup-' + new Date(at).toISOString().slice(0, 10);
+      var finish = function (how) {
+        try { localStorage.setItem('ab.backup', at); } catch (e) { /* ignore */ }
+        if (tab === 'home') { openCard.backup = true; render(); }
+        toast(how + ': ' + cars.length + (cars.length > 1 ? ' cars' : ' car') + ', ' + n + (n === 1 ? ' photo' : ' photos') + (missing ? '. ' + missing + ' photo' + (missing > 1 ? 's' : '') + ' couldn\'t be read' : ''));
+      };
+      var download = function () {
+        var url = URL.createObjectURL(new Blob(parts, { type: 'application/json' })), a = document.createElement('a');
+        a.href = url; a.download = name + '.json';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        finish('Saved to your downloads');
+      };
+      if (!send) return download();
+      // Phones only share known file types, so the copy goes out as .txt; Restore reads either.
+      return navigator.share({ files: [new File(parts, name + '.txt', { type: 'text/plain' })], title: 'Appraiser Buddy backup' }).then(function () { finish('Backup sent'); }, function (e) {
+        if (!e || e.name !== 'AbortError') download();
+      });
+    }).catch(function (e) { toast('Couldn\'t make the backup: ' + (e.message || e)); }).then(function () { backingUp = false; });
+  }
+  function dataBlob(u) {
+    var bin = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: u.slice(5, u.indexOf(';')) });
+  }
+  function openBackup(file) {
+    if (backingUp) return;
+    backingUp = true;
+    file.text().then(function (t) {
+      var b = BK.parse(t), fresh = list.every(BK.isBlank), ids = Object.keys(b.photos);
+      if (!confirm('Restore ' + b.cars.length + (b.cars.length > 1 ? ' cars' : ' car') + ' and ' + ids.length + (ids.length === 1 ? ' photo' : ' photos') + (b.made ? ' from ' + new Date(b.made).toLocaleDateString() : '') + '? Cars already on this phone stay. If a car is in both, the newer copy is kept.')) return;
+      // Photos first: if the phone runs out of space, the saved cars haven't been touched.
+      return ids.reduce(function (chain, id) {
+        return chain.then(function () { return ST.getPhoto(id); }).then(function (have) { return have ? null : ST.putPhoto(dataBlob(b.photos[id]), id); });
+      }, Promise.resolve()).then(function () {
+        var m = BK.merge(list, b.cars);
+        if (!ST.save(m.list)) { ST.save(list); throw new Error('this phone is out of space'); }
+        list = m.list;
+        cur = list.filter(function (a) { return a.id === cur.id; })[0] || list[0];
+        ST.setCurrent(cur.id);
+        m.dropped.forEach(function (p) { ST.delPhoto(p).catch(function () {}); });
+        for (var k in b.settings) if (fresh || settings[k] == null) settings[k] = b.settings[k];
+        ST.saveSettings(settings); ST.keep();
+        imp.found = null; imp.changes = []; openCard.backup = true;
+        go('home');
+        toast(m.added + ' added, ' + m.updated + ' updated' + (m.kept ? ', ' + m.kept + ' already up to date' : ''));
+      });
+    }).catch(function (e) { toast('Couldn\'t restore: ' + (e.message || e)); render(); }).then(function () { backingUp = false; });
+  }
+
   // ---------- all-in price ----------
   function num(s) { return parseInt(String(s).replace(/[^\d]/g, ''), 10) || null; }
   function setDeal(k, val) { cur.deal = cur.deal || {}; cur.deal[k] = val || null; (cur.deal.mine = cur.deal.mine || {})[k] = true; persist(); }
@@ -1120,7 +1203,8 @@
     var file = input.files && input.files[0];
     if (!file) return;
     var owner = input.closest('.photos').dataset.owner;
-    ST.resize(file).then(ST.putPhoto).then(function (pid) {
+    ST.keep();
+    ST.resize(file).then(function (b) { return ST.putPhoto(b); }).then(function (pid) {
       (cur.photos[owner] = cur.photos[owner] || []).push(pid);
       persist(); refreshPhotos(owner);
     }).catch(function (e) { toast(e.message || 'Couldn\'t save the photo.'); });
@@ -1183,6 +1267,8 @@
       else if (act === 'price-use') { var al0 = cur.ad && cur.ad.alert; if (al0) { cur.vehicle.asking = al0.to; al0.seen = true; persist(); render(); toast('Asking price set to ' + money(al0.to)); } }
       else if (act === 'price-check') { checkPrices(true); render(); }
       else if (act === 'rule-out') { var ro = list.filter(function (a) { return a.id === b.closest('[data-car]').dataset.car; })[0]; if (ro) { ro.status = ro.status === 'passed' ? 'looking' : 'passed'; ST.save(list); render(); } }
+      else if (act === 'backup-save') saveBackup(false);
+      else if (act === 'backup-send') saveBackup(true);
       else if (act === 'csv') { csv(); toast('Spreadsheet downloaded'); }
       else if (act === 'biz-logo-del') { delete biz().logo; ST.saveSettings(settings); render(); }
       else if (act === 'add-comp') { (cur.comps = cur.comps || []).push({}); persist(); render(); var ins = document.querySelectorAll('.comp input'); if (ins.length) ins[ins.length - 2].focus(); }
@@ -1232,6 +1318,7 @@
     var el = e.target, act = el.dataset.act, itemEl = el.closest('[data-item]'), id = itemEl && itemEl.dataset.item;
     if (act === 'pick') { cur.state[id].issue = el.value; delete cur.state[id].cost; persist(); rerow(id); return; }
     if (act === 'photo') { addPhoto(el); return; }
+    if (act === 'backup-open') { if (el.files && el.files[0]) openBackup(el.files[0]); return; }
     if (act === 'biz-logo') { if (el.files && el.files[0]) setLogo(el.files[0]); return; }
     if (act === 'car-status') { var ca = list.filter(function (a) { return a.id === el.closest('[data-car]').dataset.car; })[0]; if (ca) { ca.status = el.value; ST.save(list); render(); } return; }
     if (act === 'import-shots') { if (el.files && el.files.length) importShots(el.files); return; }
@@ -1417,7 +1504,7 @@
     if (!v.year) setTimeout(function () { var f = $('#f-year'); if (f) f.focus(); }, 0);
   })();
   backfillDeals();
-  persist();
+  ST.save(list); ST.setCurrent(cur.id); // opening the app isn't a change, so "updated" stays as it is
   takeShared();
   render();
   window.__ab = { get cur() { return cur; }, render: render };

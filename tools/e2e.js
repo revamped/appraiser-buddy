@@ -519,6 +519,72 @@ function osrm() {
   assert.ok((await names()).indexOf('b,') === 0, 'and can be put back');
   await ctx8.close();
 
+  // ---- Backup on one phone, restore on another ----
+  // The first page holds a full check (route, scan, comps, ad): add a photo, save, and open it elsewhere.
+  page.on('dialog', function () {});
+  await page.click('.tabbar [data-tab=inspect]');
+  await page.evaluate(function () { document.querySelectorAll('details.sec').forEach(function (d) { d.open = true; }); });
+  await page.setInputFiles('.photos input[data-act=photo] >> nth=0', path.join(__dirname, '..', 'icons', 'icon-192.png'));
+  await page.waitForSelector('.thumb img[src^="blob:"]', { state: 'attached' });
+  await page.click('.tabbar [data-tab=home]');
+  var openCardIf = async function (p) { if (!(await p.isVisible('[data-act=backup-save]'))) await p.click('#backup-card summary'); };
+  await openCardIf(page);
+  var bdl = page.waitForEvent('download');
+  await page.click('[data-act=backup-save]');
+  var bfile = await bdl, bpath = await bfile.path();
+  assert.ok(/^appraiser-buddy-backup-\d{4}-\d\d-\d\d\.json$/.test(bfile.suggestedFilename()));
+  await page.waitForSelector('#backup-when >> text=up to date');
+  var bjson = JSON.parse(fs.readFileSync(bpath, 'utf8'));
+  assert.ok(Object.keys(bjson.photos).length >= 1 && !/ab\.passes|token/.test(Object.keys(bjson).join()), 'photos in, passes out');
+  var before = await page.evaluate(function () { return JSON.parse(localStorage.getItem('ab.appraisals')); });
+  var restoreOn = async function (file) {
+    var c = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2 }), p = await c.newPage();
+    p.on('pageerror', function (e) { errors.push(e.message); });
+    p.on('dialog', function (d) { d.accept(); });
+    await p.goto(base); await openCardIf(p);
+    if (typeof file === 'string') file = { name: 'backup.txt', mimeType: 'text/plain', buffer: Buffer.from(file) };
+    await p.setInputFiles('[data-act=backup-open]', file);
+    await p.waitForSelector('#toast >> text=/added|Couldn/');
+    return { c: c, p: p, toast: await p.textContent('#toast') };
+  };
+  var r9 = await restoreOn(fs.readFileSync(bpath, 'utf8'));
+  assert.ok(/added, 0 updated/.test(r9.toast), r9.toast);
+  var after = await r9.p.evaluate(function () { return JSON.parse(localStorage.getItem('ab.appraisals')); });
+  assert.deepStrictEqual(after, before.filter(function (c) { return bjson.cars.some(function (b) { return b.id === c.id; }); }), 'every car comes back the same');
+  var withPhoto = after.filter(function (c) { return Object.keys(c.photos).some(function (k) { return c.photos[k].length; }); })[0];
+  await r9.p.evaluate(function (id) { localStorage.setItem('ab.current', id); }, withPhoto.id);
+  await r9.p.goto(base + '#inspect'); await r9.p.reload();
+  await r9.p.waitForFunction(function () { return Array.prototype.some.call(document.querySelectorAll('.thumb img'), function (i) { return i.naturalWidth > 0; }); });
+  if (SHOTS) { await r9.p.goto(base + '#home'); await r9.p.reload(); await openCardIf(r9.p); await (await r9.p.$('#backup-card')).screenshot({ path: path.join(SHOTS, '16-backup.png') }); }
+  await openCardIf.call(null, (await r9.p.goto(base + '#home'), await r9.p.reload(), r9.p));
+  await r9.p.setInputFiles('[data-act=backup-open]', bpath);
+  await r9.p.waitForSelector('#toast >> text=/0 added, 0 updated, \\d+ already/');
+  await r9.p.setInputFiles('[data-act=backup-open]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app"') });
+  await r9.p.waitForSelector('#toast >> text=complete backup');
+  await r9.c.close();
+  // A hostile file: script in every text value must never run, on any screen.
+  var evil = '"><img src=x onerror="window.__pwn=1">';
+  var taint = function (v, k) {
+    if (typeof v === 'string') return /^(id|url|image|trans|fuel|drive|status|issue)$/.test(k) ? v : v + evil;
+    if (typeof v === 'number') return /^(updated|created)$/.test(k) ? v : v + evil;
+    if (Array.isArray(v)) return v.map(function (x) { return taint(x, k); });
+    if (v && typeof v === 'object') { var o = {}; for (var q in v) o[q] = q === 'photos' ? v[q] : taint(v[q], q); return o; }
+    return v;
+  };
+  var rich = Object.assign({}, bjson, { cars: bjson.cars.map(function (c) { return taint(c, ''); }), settings: taint(bjson.settings, '') });
+  var r10 = await restoreOn(JSON.stringify(rich));
+  assert.ok(/added/.test(r10.toast), r10.toast);
+  for (var bc of rich.cars) {
+    await r10.p.evaluate(function (id) { localStorage.setItem('ab.current', id); }, bc.id);
+    for (var tb of ['home', 'prep', 'inspect', 'drive', 'price', 'report', 'garage']) {
+      await r10.p.goto(base + '#' + tb); await r10.p.reload();
+      await r10.p.evaluate(function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); });
+      assert.strictEqual(await r10.p.$('img[onerror]'), null, 'injected markup on ' + tb);
+    }
+  }
+  assert.strictEqual(await r10.p.evaluate(function () { return window.__pwn; }), undefined);
+  await r10.c.close();
+
   // "Share to Appraiser Buddy" from another app goes through the service worker.
   var ctx4 = await browser.newContext({ viewport: { width: 400, height: 860 } });
   var p4 = await ctx4.newPage();

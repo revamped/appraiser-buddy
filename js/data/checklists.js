@@ -189,6 +189,28 @@
   /*
    * The 15-Minute Diagnostic Loop. `road` names the road type the route planner aims for in that leg.
    */
+  // What to bring to a test drive (Home > FAQ).
+  var BRING = [
+    { title: 'Must have', items: [
+      { id: 'licence', text: 'Driver\'s licence', why: 'You can\'t test drive without it, and dealers may copy it.' },
+      { id: 'phone', text: 'Charged phone, with a cable', why: 'For this app, photos, the flashlight and maps.' },
+      { id: 'insurance', text: 'Proof of insurance', why: 'Ask the seller first who covers the test drive.' }
+    ] },
+    { title: 'Good to have', items: [
+      { id: 'tape', text: 'Tape measure and the size of your big stuff', why: 'Ladder, stroller, bike, dog crate: check it fits with the seats up and folded.' },
+      { id: 'friend', text: 'A friend', why: 'They can watch the exhaust and lights while you drive, and keep you from rushing.' },
+      { id: 'towel', text: 'Paper towel and gloves', why: 'To wipe the dipstick and check the oil.' },
+      { id: 'light', text: 'Flashlight', why: 'For rust and leaks underneath. Your phone is fine too.' },
+      { id: 'magnet', text: 'Small soft magnet', why: 'It won\'t stick to steel panels that hide thick body filler. Some cars have aluminum or plastic panels, where it never sticks.' },
+      { id: 'tread', text: 'Tire depth gauge', why: 'To see how much tread is left on all four tires.' },
+      { id: 'obd', text: 'Bluetooth OBD2 adapter', why: 'Reads hidden warning codes on the Inspect tab.' },
+      { id: 'seat', text: 'Your child\'s car seat', why: 'If you use one, make sure it fits and the anchors work.' },
+      { id: 'music', text: 'Music on your phone', why: 'To test Bluetooth and the speakers. Do it parked, then drive with it off so you can hear the car.' }
+    ] },
+    { title: 'Leave at home', items: [
+      { id: 'cash', text: 'Large amounts of cash', why: 'Pay only once the inspection and papers check out, somewhere safe like a bank.', no: true }
+    ] }
+  ];
   var LEGS = [
     {
       id: 'crawl', n: 1, title: 'Cold-start & crawl', road: 'Residential / side streets, {30}–{50}',
@@ -353,7 +375,7 @@
     return false;
   }
 
-  var api = { WALKAROUND: WALKAROUND, LEGS: LEGS, SEVERITY: SEVERITY, tagsFor: tagsFor, applies: applies };
+  var api = { WALKAROUND: WALKAROUND, LEGS: LEGS, BRING: BRING, SEVERITY: SEVERITY, tagsFor: tagsFor, applies: applies };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.AB = root.AB || {}).checklists = api;
 })(this);

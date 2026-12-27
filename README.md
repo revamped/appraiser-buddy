@@ -94,6 +94,10 @@ Settings → **Passes & purchases** lists your passes and has three options:
 
 The paywall also has an "Already bought a pass? Restore it" link.
 
+### FAQ
+
+Home → **FAQ** starts with "What should I bring to a test drive?", a list to tick off, saved per car. Items are in `BRING` in `js/data/checklists.js`.
+
 ### Backup
 
 Home → **Backup** saves every car, note and photo, plus settings, in one file (`js/backup.js`). **Send a copy** shares it to email or a cloud drive. **Restore a backup** adds the cars to what's on the phone; if a car is in both, the newer copy is kept. Everything read from a backup file is checked and cleaned first. Passes aren't included: use Restore purchases or Move to another phone.

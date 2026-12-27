@@ -202,7 +202,7 @@
       '</div></section>';
     if (list.length > 1) h += '<button class="card garage-link" data-act="tab" data-tab="garage">' + I('report') + '<span><b>Your shortlist</b><small>' + list.length + ' cars, ranked by real cost and condition</small></span>' + I('arrow', 'chev') + '</button>';
 
-    h += backupCard() + passesCard() + businessCard();
+    h += faqCard() + backupCard() + passesCard() + businessCard();
     h += '<p class="small center"><a href="problems/">Browse known problems by make and model</a></p>';
     h += '<details class="card settings"><summary>' + I('gear') + '<h2>Settings & saved cars</h2></summary><div class="grid">' +
       select('s-units', 'Units', settings.units, [['km', 'km and km/h'], ['mi', 'miles and mph']]) +
@@ -892,6 +892,19 @@
     else { copyText(link); done(); }
   }
 
+  // ---------- FAQ ----------
+  function faqCard() {
+    var got = (cur.prep && cur.prep.bring) || {};
+    return '<details class="card passes" id="faq-card" data-card="faq"' + (openCard.faq ? ' open' : '') + '><summary>' + I('check') + '<h2>FAQ</h2></summary>' +
+      '<details class="more" data-card="bring"' + (openCard.bring === false ? '' : ' open') + '><summary>What should I bring to a test drive?</summary>' +
+      CL.BRING.map(function (g) {
+        return '<h3 class="bring-h">' + esc(g.title) + '</h3><ul class="bring">' + g.items.map(function (x) {
+          var t = '<span><b>' + esc(x.text) + '</b><small>' + esc(x.why) + '</small></span>';
+          return '<li>' + (x.no ? t : '<label><input type="checkbox" data-act="bring" value="' + x.id + '"' + (got[x.id] ? ' checked' : '') + '>' + t + '</label>') + '</li>';
+        }).join('') + '</ul>';
+      }).join('') + '</details></details>';
+  }
+
   // ---------- backup ----------
   var backingUp = false;
   function lastBackup() { return +localStorage.getItem('ab.backup') || 0; }
@@ -1318,6 +1331,7 @@
     var el = e.target, act = el.dataset.act, itemEl = el.closest('[data-item]'), id = itemEl && itemEl.dataset.item;
     if (act === 'pick') { cur.state[id].issue = el.value; delete cur.state[id].cost; persist(); rerow(id); return; }
     if (act === 'photo') { addPhoto(el); return; }
+    if (act === 'bring') { var pb = prep(); (pb.bring = pb.bring || {})[el.value] = el.checked; persist(); return; }
     if (act === 'backup-open') { if (el.files && el.files[0]) openBackup(el.files[0]); return; }
     if (act === 'biz-logo') { if (el.files && el.files[0]) setLogo(el.files[0]); return; }
     if (act === 'car-status') { var ca = list.filter(function (a) { return a.id === el.closest('[data-car]').dataset.car; })[0]; if (ca) { ca.status = el.value; ST.save(list); render(); } return; }

@@ -527,6 +527,18 @@ function osrm() {
   assert.ok((await names()).indexOf('b,') === 0, 'and can be put back');
   await ctx8.close();
 
+  // ---- FAQ: what to bring, ticks saved with the car ----
+  var ctxQ = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2 }), pQ = await ctxQ.newPage();
+  pQ.on('pageerror', function (e) { errors.push(e.message); });
+  await pQ.goto(base);
+  await pQ.click('#faq-card > summary');
+  assert.ok(/What should I bring/.test(await pQ.textContent('#faq-card')));
+  await pQ.check('#faq-card input[value=tape]');
+  if (SHOTS) await (await pQ.$('#faq-card')).screenshot({ path: path.join(SHOTS, '17-faq.png') });
+  await pQ.reload(); await pQ.click('#faq-card > summary');
+  assert.ok(await pQ.isChecked('#faq-card input[value=tape]') && !(await pQ.isChecked('#faq-card input[value=licence]')));
+  await ctxQ.close();
+
   // ---- Backup on one phone, restore on another ----
   // The first page holds a full check (route, scan, comps, ad): add a photo, save, and open it elsewhere.
   page.on('dialog', function () {});

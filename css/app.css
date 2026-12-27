@@ -428,3 +428,6 @@ a.btn { text-decoration: none; }
 .bring input { flex: none; width: 1.35rem; height: 1.35rem; margin: .1rem 0 0; accent-color: var(--violet); }
 .bring b, .bring small { display: block; }
 .bring small { color: var(--muted); font-size: .85rem; }
+#faq-card > .more { margin-top: 0; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+#faq-card > .more p { margin: .4rem 0; }
+#faq-card > .more .tag { margin-left: .3rem; }

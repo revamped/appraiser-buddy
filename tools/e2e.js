@@ -533,9 +533,15 @@ function osrm() {
   await pQ.goto(base);
   await pQ.click('#faq-card > summary');
   assert.ok(/What should I bring/.test(await pQ.textContent('#faq-card')));
+  assert.strictEqual(await pQ.locator('#faq-card > details').count(), 10);
+  await pQ.click('#faq-cancel summary');
+  assert.ok(/no cooling-off period/.test(await pQ.innerText('#faq-cancel')));
+  if (SHOTS) await pQ.screenshot({ path: path.join(SHOTS, '18-faq-answers.png') });
+  await pQ.click('#faq-card summary:has-text("What should I bring")');
   await pQ.check('#faq-card input[value=tape]');
   if (SHOTS) await (await pQ.$('#faq-card')).screenshot({ path: path.join(SHOTS, '17-faq.png') });
   await pQ.reload(); await pQ.click('#faq-card > summary');
+  await pQ.click('#faq-card summary:has-text("What should I bring")');
   assert.ok(await pQ.isChecked('#faq-card input[value=tape]') && !(await pQ.isChecked('#faq-card input[value=licence]')));
   await ctxQ.close();
 

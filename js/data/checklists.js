@@ -211,6 +211,38 @@
       { id: 'cash', text: 'Large amounts of cash', why: 'Pay only once the inspection and papers check out, somewhere safe like a bank.', no: true }
     ] }
   ];
+  // Home > FAQ, after the bring list. on: true marks an answer that is about Ontario rules; src: where it comes from.
+  var OMVIC = 'https://www.omvic.ca/buying/';
+  var FAQ = [
+    { id: 'cancel', q: 'Can I change my mind after I sign?', on: true, src: ['Ontario: your rights', 'https://www.ontario.ca/page/buying-new-or-used-vehicle-your-rights'], a: [
+      'Usually not. There\'s no cooling-off period for cars. Once you sign with a dealer, you\'re committed, and you could lose some or all of your deposit if you back out.',
+      'One exception: you may be able to cancel within 90 days if the dealer got certain facts wrong, such as the make, model or year, a salvage or rebuilt brand, or past taxi, police or rental use.',
+      'If you want a mechanic to check it first, have "subject to my mechanic\'s inspection" written into the agreement before you sign or pay.'] },
+    { id: 'certified', q: 'What does "certified" mean?', on: true, src: ['OMVIC: shopping tips', OMVIC + 'shopping-tips/'], a: [
+      'The car met minimum safety standards on the day it was inspected. The certificate is valid for 36 days.',
+      'It isn\'t a warranty, and it doesn\'t mean the engine or transmission is in good shape. Get the certificate included in writing.'] },
+    { id: 'asis', q: 'What does "as is" mean?', on: true, src: ['OMVIC: as-is sales', 'https://www.omvic.ca/?p=6128'], a: [
+      'The car hasn\'t had a safety inspection and may not meet minimum safety standards. Expect to pay for the inspection and any repairs it needs to pass.',
+      'If the ad says certified but the paperwork says as is, stop and ask why.'] },
+    { id: 'dealer', q: 'Is it safer to buy from a dealer or a private seller?', on: true, src: ['OMVIC: your rights', OMVIC + 'your-rights/'], a: [
+      'You have more protection with a registered dealer. They must tell you certain facts about the car, and OMVIC, the dealer regulator, can help if something goes wrong.',
+      'OMVIC can\'t help with a private sale. The price may be lower, so put the savings toward an inspection and check for money owed on the car.'] },
+    { id: 'mechanic', q: 'Do I still need a mechanic if I use this app?', a: [
+      'Yes, before you buy. A mechanic can lift the car and test things you can\'t. Expect to pay roughly $100 to $200.',
+      'Use the app first, so you only pay to inspect a car that\'s worth it.'] },
+    { id: 'mileage', q: 'Is high mileage bad?', a: [
+      'Not always. Steady highway driving can wear a car less than short, stop-and-go trips.',
+      'Service records matter too. A higher-mileage car with regular oil changes can be a better buy than a lower-mileage one with none on record.'] },
+    { id: 'walk', q: 'When should I walk away?', a: [
+      'When the seller won\'t allow a test drive or an independent inspection, rushes you to pay, or tells a story that doesn\'t match the car or its papers.',
+      'Also walk away if a check here shows a deal-breaker, unless a mechanic tells you otherwise.'] },
+    { id: 'saved', q: 'Where are my cars saved?', a: [
+      'Only on this phone, in this browser. We can\'t see them. Clearing your browser\'s data deletes them.',
+      'Use Backup on the Home tab to keep a copy or move them to another phone.'] },
+    { id: 'score', q: 'How is the score worked out?', a: [
+      'It starts at 100 and drops for each problem you find: 2 points for a minor one, 6 for moderate, 15 for major and 30 for a deal-breaker.',
+      'It only counts what you\'ve checked, so a high score after a few checks doesn\'t mean much yet. Repair costs don\'t change it.'] }
+  ];
   var LEGS = [
     {
       id: 'crawl', n: 1, title: 'Cold-start & crawl', road: 'Residential / side streets, {30}–{50}',
@@ -375,7 +407,7 @@
     return false;
   }
 
-  var api = { WALKAROUND: WALKAROUND, LEGS: LEGS, BRING: BRING, SEVERITY: SEVERITY, tagsFor: tagsFor, applies: applies };
+  var api = { WALKAROUND: WALKAROUND, LEGS: LEGS, BRING: BRING, FAQ: FAQ, SEVERITY: SEVERITY, tagsFor: tagsFor, applies: applies };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.AB = root.AB || {}).checklists = api;
 })(this);

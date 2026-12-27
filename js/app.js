@@ -896,13 +896,18 @@
   function faqCard() {
     var got = (cur.prep && cur.prep.bring) || {};
     return '<details class="card passes" id="faq-card" data-card="faq"' + (openCard.faq ? ' open' : '') + '><summary>' + I('check') + '<h2>FAQ</h2></summary>' +
-      '<details class="more" data-card="bring"' + (openCard.bring === false ? '' : ' open') + '><summary>What should I bring to a test drive?</summary>' +
+      '<details class="more" data-card="bring"' + (openCard.bring ? ' open' : '') + '><summary>What should I bring to a test drive?</summary>' +
       CL.BRING.map(function (g) {
         return '<h3 class="bring-h">' + esc(g.title) + '</h3><ul class="bring">' + g.items.map(function (x) {
           var t = '<span><b>' + esc(x.text) + '</b><small>' + esc(x.why) + '</small></span>';
           return '<li>' + (x.no ? t : '<label><input type="checkbox" data-act="bring" value="' + x.id + '"' + (got[x.id] ? ' checked' : '') + '>' + t + '</label>') + '</li>';
         }).join('') + '</ul>';
-      }).join('') + '</details></details>';
+      }).join('') + '</details>' +
+      CL.FAQ.map(function (f) {
+        return '<details class="more" id="faq-' + f.id + '"><summary>' + esc(f.q) + (f.on ? ' <span class="tag">Ontario</span>' : '') + '</summary>' +
+          f.a.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
+          (f.src ? '<p class="small"><a href="' + esc(f.src[1]) + '" target="_blank" rel="noopener">' + esc(f.src[0]) + '</a></p>' : '') + '</details>';
+      }).join('') + '<p class="small muted">General information, not legal advice. Rules differ outside Ontario.</p></details>';
   }
 
   // ---------- backup ----------

@@ -96,7 +96,7 @@ The paywall also has an "Already bought a pass? Restore it" link.
 
 ### FAQ
 
-Home → **FAQ** starts with "What should I bring to a test drive?", a list to tick off, saved per car. Items are in `BRING` in `js/data/checklists.js`.
+Home → **FAQ** starts with "What should I bring to a test drive?", a list to tick off, saved per car. Nine short answers follow. Four are about Ontario rules and are marked that way, with a link to the official page. Both lists are in `js/data/checklists.js` (`BRING`, `FAQ`).
 
 ### Backup
 

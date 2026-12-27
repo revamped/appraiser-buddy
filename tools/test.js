@@ -488,6 +488,13 @@ t('backup: round trip, merge and a file that has been tampered with', function (
   assert.strictEqual(bad.cars.length, 1);
   assert.deepStrictEqual([bad.cars[0].ad, bad.cars[0].state.a, bad.cars[0].photos, bad.cars[0].route, bad.photos, bad.settings.biz], [{ url: '', at: null }, { cost: [0, 3] }, { a: ['ok1'], b: [] }, null, {}, {}]);
 });
+t('FAQ: the score answer matches the real scoring', function () {
+  var f = require('../js/data/checklists.js').FAQ.filter(function (x) { return x.id === 'score'; })[0].a[0], sc = require('../js/score.js');
+  [['minor', /2 points for a minor/], ['moderate', /6 for moderate/], ['major', /15 for major/], ['dealbreaker', /30 for a deal-breaker/]].forEach(function (p) {
+    var r = sc.compute([{ id: 'x', issues: [{ id: 'i', sev: p[0], cost: [0, 0], label: '' }] }], { x: { status: 'issue', issue: 'i' } });
+    assert.ok(p[1].test(f) && +String(f.match(p[1])[0]).match(/\d+/)[0] === 100 - r.score, p[0]);
+  });
+});
 var total = require('../js/total.js');
 t('all-in: dealer, private and uncertified cars', function () {
   var d = total.allIn({ price: 5990, seller: 'dealer', cert: 'yes', plates: 60, region: 'ON' });

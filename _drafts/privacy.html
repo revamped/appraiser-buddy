@@ -18,14 +18,14 @@ a { color: var(--violet); overflow-wrap: anywhere; } li { margin: .35rem 0; } .m
 <h1>Privacy policy</h1>
 <p class="muted">Appraiser Buddy app and website. Last updated: <mark>[DATE]</mark></p>
 
-<p><b>In short:</b> your cars, notes and photos stay on your phone. There are no accounts, ads or tracking, and we don't sell your information. Some features send what they need to another service, such as your starting point to plan a test drive. This page lists each one.</p>
+<p><b>In short:</b> your cars, notes and photos stay on your phone. There are no accounts, ads or tracking, and we don't sell your information. Some features send what they need to another service, such as the VIN to look up a car. This page lists each one.</p>
 
 <h2>What stays on your phone</h2>
 <p>The app saves these in your browser's storage on your device. We can't see them.</p>
 <ul>
 <li>Cars you check: VIN, mileage, asking price, inspection results, notes and photos</li>
 <li>Ads you import, including any seller name, phone number or message in the ad text</li>
-<li>Your test-drive starting address and planned route</li>
+<li>The address of the car, if you type one for the test drive</li>
 <li>Fault codes and other readings from an OBD2 adapter, if you connect one over Bluetooth</li>
 <li>Your settings, passes and, if you add them, your business name, logo and contact details, and your client's name</li>
 </ul>
@@ -36,18 +36,15 @@ a { color: var(--violet); overflow-wrap: anywhere; } li { margin: .35rem 0; } .m
 <ul class="svc">
 <li><b>GitHub Pages</b><span>Hosts the app and website. Contacted when you open them.</span></li>
 <li><b>US National Highway Traffic Safety Administration (NHTSA)</b><span>Receives the VIN when you decode one.</span></li>
-<li><b>OpenStreetMap Nominatim</b><span>Receives the starting address you type when you plan a test drive, to find it on the map.</span></li>
-<li><b>Overpass API and OSRM</b><span>Receive your exact starting point, whether typed or from your phone's location, to find nearby roads and plan the loop.</span></li>
 <li><b>Our listing reader, run on Cloudflare</b><span>Receives the link of an ad you import, opens the ad and returns its text. The ad's website sees the request coming from Cloudflare, not from your phone. When you open or return to the app, it may check your saved ads again for price changes, at most every 6 hours per ad. A copy of the ad page may be cached for about 15 minutes. We don't keep a record of who imported which ad.</span></li>
 <li><b>jsDelivr</b><span>Provides the screenshot reader the first time you use it. Your screenshots aren't sent.</span></li>
 </ul>
-<p>If you tap a link to another site or app, such as Google Maps, Google Lens, TinEye, AutoTrader or Facebook, it opens with the details needed for that link: your route, the ad photo's web address or the car you're searching for. That company's own privacy policy then applies.</p>
+<p>If you tap a link to another site or app, such as Google Maps, Google Lens, TinEye, AutoTrader or Facebook, it opens with the details needed for that link: the car's address you typed, the ad photo's web address or the car you're searching for. That company's own privacy policy then applies.</p>
 <p>These services may handle information outside Canada, including in the United States and Europe, where local laws may allow authorities to access it. Each keeps its own records under its own policy.</p>
 
 <h2>Permissions</h2>
 <p>All are optional, and you can turn them off in your phone's settings.</p>
 <ul>
-<li><b>Location:</b> only when you tap to use it as your test-drive starting point. The app doesn't track you during the drive or in the background.</li>
 <li><b>Camera and photos:</b> only when you add a photo or screenshot.</li>
 <li><b>Bluetooth:</b> only to connect to the OBD2 adapter you choose.</li>
 </ul>

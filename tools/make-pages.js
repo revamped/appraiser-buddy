@@ -149,7 +149,7 @@ function modelPage(m, all) {
     .filter(function (q) { return /^(ask-|lien|accident|lights|records|cold|drive|inspection)/.test(q.id); });
   var body = '<h1>Used ' + esc(full) + ' problems by year</h1>' +
     '<p class="lede">Shopping for a used ' + esc(full) + '? These are the problems this model is known for, which years they affect, how to spot each one before you buy, and roughly what they cost to fix.</p>' +
-    '<div class="cta"><div><b>Checking a ' + esc(full) + ' in person?</b><p>Appraiser Buddy walks you through it: these checks, a 15-minute test-drive route, the fair price and what to offer. Free to start.</p></div><a class="btn" href="' + appLink(up, m) + '">Check this car with Buddy</a></div>' +
+    '<div class="cta"><div><b>Checking a ' + esc(full) + ' in person?</b><p>Appraiser Buddy walks you through it: these checks, a guided 15-minute test drive, the fair price and what to offer. Free to start.</p></div><a class="btn" href="' + appLink(up, m) + '">Check this car with Buddy</a></div>' +
     '<h2>At a glance: problems by model year</h2><table class="years"><thead><tr><th>Years</th><th>What to watch for</th></tr></thead><tbody>' +
     m.groups.map(function (g) {
       return '<tr><td>' + years(g.from, g.to) + '</td><td>' + g.ids.map(function (id) {

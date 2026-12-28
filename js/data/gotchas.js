@@ -5,7 +5,7 @@
  * engine displacement (litres), transmission (auto | cvt | dct | manual) and fuel (gas | diesel | hybrid | ev).
  * A rule whose transmission or engine can't be confirmed from the vehicle details still shows, marked "possible".
  *
- * `leg` says where to test for it: walkaround or one of the loop legs (crawl, lot, highway, return).
+ * `leg` says where to test for it: walkaround or one of the test-drive legs (crawl, lot, highway, return).
  * Costs are rough independent-shop ranges for negotiation, not quotes. Known extended warranties and recall
  * campaigns are mentioned because they change what a fault costs you; always confirm coverage by VIN.
  */

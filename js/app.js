@@ -1,7 +1,7 @@
 /* Appraiser Buddy UI: Home -> Inspect -> Drive -> Price -> Report, with free and paid (pass) features. */
 (function () {
   'use strict';
-  var AB = window.AB, CL = AB.checklists, G = AB.gotchas, R = AB.route, S = AB.score, V = AB.vin, ST = AB.store;
+  var AB = window.AB, CL = AB.checklists, G = AB.gotchas, MP = AB.maps, S = AB.score, V = AB.vin, ST = AB.store;
   var MT = AB.maintenance, TR = AB.tracker, TL = AB.total, BK = AB.backup, M = AB.market, PASS = AB.pass, U = AB.ui, OBD = AB.obd, SH = AB.shield, L = AB.listing, CFG = window.AB_CONFIG || PASS.CONFIG;
   var scanning = false, scanMsg = '', scanFrac = 0, scanErr = '', adapterHelp = false;
   var simName = (location.search.match(/[?&]obdsim=(\w+)/) || [])[1]; // demo/test: ?obdsim=cleared|clean|mil
@@ -13,7 +13,7 @@
   var TABS = ['home', 'inspect', 'drive', 'price', 'report'];
   var tab = TABS.concat('prep', 'garage').indexOf(location.hash.slice(1)) >= 0 ? location.hash.slice(1) : 'home';
   var openSec = {}, openHow = {};
-  var planning = false, planMsg = '', planErr = '', decodeMsg = '';
+  var decodeMsg = '';
   var imp = { busy: false, msg: '', frac: 0, err: '', found: null, meta: null, changes: [], picks: {} };
   var showDetails = false, openCard = {};
 
@@ -35,7 +35,6 @@
   }
   function money(n) { return S.money(n, settings.currency); }
   function range(c) { return S.range(c, settings.currency); }
-  function km(n) { return settings.units === 'mi' ? (n / 1.609).toFixed(1) + ' mi' : n.toFixed(1) + ' km'; }
   function odoUnit() { return settings.units === 'mi' ? 'mi' : 'km'; }
 
   // ---------- item sets ----------
@@ -196,7 +195,7 @@
     h += '<section class="card"><h2>Your plan</h2><div class="journey">' +
       step('prep', '0', 'Before you go', 'Questions for the seller and a scam check', prepFrac, risk.level === 'high' ? '!' : prepFrac >= 1 ? '✓' : Math.round(prepFrac * 2) + '/2', risk.level === 'high' ? 'bad' : '') +
       step('inspect', '1', 'Look it over', '10 min walkaround, photos and a computer check', done(w) / (w.length || 1), done(w) + '/' + w.length) +
-      step('drive', '2', 'Test-drive loop', 'A 15-min route that catches what sellers hide', done(d) / (d.length || 1), done(d) + '/' + d.length) +
+      step('drive', '2', 'Test drive', 'Four short legs that catch what sellers hide', done(d) / (d.length || 1), done(d) + '/' + d.length) +
       step('price', '3', 'Check the price', 'Compare with similar cars for sale', Math.min(comps, 3) / 3, comps + '/3') +
       step('report', '4', 'Make your offer', 'Score, repair costs and what to say', res.coverage, res.checked ? res.score + '' : '–') +
       '</div></section>';
@@ -217,7 +216,7 @@
     if (!done(w) && !prep().sent) return 'First, <b>message the seller</b>: I wrote the questions that save you a wasted trip, and I\'ll check the listing for scam signs.';
     if (!done(w)) return 'Nice! Start with a <b>walkaround</b>. Ask the seller <b>not to start the car</b> before you arrive: a cold engine tells the truth.';
     if (done(w) < w.length * 0.6) return 'Good start! Keep going on the <b>walkaround</b>: ' + (w.length - done(w)) + ' checks left.';
-    if (!done(d)) return 'Walkaround done! Now the <b>test-drive loop</b>: I\'ll plan a route that includes the highway, so nothing gets hidden.';
+    if (!done(d)) return 'Walkaround done! Now the <b>test drive</b>: side streets, a parking lot, the highway and traffic, so nothing gets hidden.';
     if (comps < 3) return 'Almost there. Add <b>3 similar listings</b> so we know what this car is really worth.';
     return 'All set! Your <b>report</b> has the score and what to offer.';
   }
@@ -679,63 +678,25 @@
 
   // ---------- Drive ----------
   function driveTab() {
-    var r = cur.route;
-    var h = tip('happy', '<b>You</b> drive, not the seller. I\'ll plan a 15-minute loop with side streets, a parking lot, the highway and stop-and-go traffic, because that\'s where problems show up.');
-    h += '<section class="card"><h2>Plan the test-drive loop</h2>' +
-      '<label class="field"><span>Where\'s the car? (address, or "lat, lon")</span><input id="addr" value="' + esc(cur.addr || '') + '" placeholder="123 Main St, Springfield" autocomplete="street-address"></label>' +
-      '<div class="row-btns"><button class="btn" data-act="gps"' + (planning ? ' disabled' : '') + '>' + I('pin') + 'I\'m at the car</button><button class="btn primary" data-act="plan"' + (planning ? ' disabled' : '') + '>' + (r ? 'Plan again' : 'Plan my route') + '</button></div>' +
-      (planMsg ? '<p class="note-line" role="status">' + esc(planMsg) + '</p>' : '') +
-      (planErr ? '<p class="note-line bad" role="alert">' + esc(planErr) + '</p>' : '') + '</section>';
-    if (r) {
-      h += '<section class="card route"><div class="stats"><div><b>' + r.totalMin + ' min</b><span>total</span></div><div><b>' + km(r.km) + '</b><span>distance</span></div><div><b>' + km(r.fastKm) + '</b><span>at highway speed</span></div></div>' +
-        mapSvg(r) +
-        (r.warnings || []).map(function (w) { return '<p class="note-line warn">' + esc(w) + '</p>'; }).join('') +
-        '<a class="btn primary big" href="' + esc(r.gmaps) + '" target="_blank" rel="noopener">' + I('drive') + 'Start in Google Maps</a>' +
-        '<p class="small muted">Turn-by-turn voice directions, Android Auto and CarPlay. <a href="' + esc(r.osm) + '" target="_blank" rel="noopener">Preview on OpenStreetMap</a></p></section>';
-    }
+    var h = tip('happy', '<b>You</b> drive, not the seller. Cover all four legs below: side streets, a parking lot, the highway and stop-and-go traffic. That\'s where problems show up.');
+    h += '<section class="card"><h2>Find your way</h2>' +
+      '<label class="field"><span>Where\'s the car? Leave empty to search near you</span><input id="addr" value="' + esc(cur.addr || '') + '" placeholder="123 Main St, Springfield" autocomplete="street-address"></label>' +
+      '<div class="row-btns">' + mapsBtn('lot') + mapsBtn('highway') + '</div>' +
+      '<p class="small muted">Opens Google Maps. Pick a spot there for directions, then come back here for the checks.</p></section>';
     var leg = cur.leg || 0;
     CL.LEGS.forEach(function (l, i) {
       var items = gotchaItems().filter(function (g) { return g.leg === l.id; }).concat(legItems(l));
-      var lr = r && r.legs ? legStats(r, l.id) : '';
       h += '<details class="card leg' + (i === leg ? ' current' : '') + '" data-leg="' + i + '"' + (i === leg ? ' open' : '') + '>' +
         '<summary><span class="legno">' + l.n + '</span><h2>' + esc(l.title) + '</h2>' + progress(items) + '</summary>' +
-        '<p class="road">' + esc(speeds(l.road)) + (lr ? ' · ' + lr : '') + '</p><p>' + esc(speeds(l.brief)) + '</p>' +
-        '<div class="row-btns"><button class="btn" data-act="say" data-leg="' + i + '">' + I('speaker') + 'Read aloud</button>' +
+        '<p class="road">' + esc(speeds(l.road)) + '</p><p>' + esc(speeds(l.brief)) + '</p>' +
+        '<div class="row-btns"><button class="btn" data-act="say" data-leg="' + i + '">' + I('speaker') + 'Read aloud</button>' + (MP.PLACES[l.id] ? mapsBtn(l.id) : '') +
         (i < CL.LEGS.length - 1 ? '<button class="btn" data-act="next-leg" data-leg="' + i + '">Next leg' + I('arrow') + '</button>' : '<button class="btn primary" data-act="tab" data-tab="price">Check the price' + I('arrow') + '</button>') + '</div>' +
         items.map(row).join('') + '</details>';
     });
     return h;
   }
-  function legStats(r, id) {
-    var L = r.legs, hasLot = L.length === 3;
-    if (id === 'crawl' && hasLot) return '~' + Math.round(L[0].min) + ' min, ' + km(L[0].km);
-    if (id === 'lot') return hasLot ? '~' + R.LOT_STOP_MIN + ' min of tests' : 'any quiet lot on the way';
-    if (id === 'highway') { var x = hasLot ? L[1] : L[0]; return '~' + Math.round(x.min) + ' min, ' + km(x.km); }
-    if (id === 'return') { var y = L[L.length - 1]; return '~' + Math.round(y.min) + ' min, ' + km(y.km); }
-    return '';
-  }
-  function mapSvg(r) {
-    var pts = r.path || [];
-    if (pts.length < 2) return '';
-    var W = 340, H = 210, pad = 18;
-    var all = pts.concat([[r.origin.lat, r.origin.lon]]);
-    var k = Math.cos(r.origin.lat * Math.PI / 180);
-    var xs = all.map(function (p) { return p[1] * k; }), ys = all.map(function (p) { return p[0]; });
-    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
-    var sc = Math.min((W - 2 * pad) / ((maxX - minX) || 1e-6), (H - 2 * pad) / ((maxY - minY) || 1e-6));
-    var ox = (W - (maxX - minX) * sc) / 2, oy = (H - (maxY - minY) * sc) / 2;
-    function P(lat, lon) { return [ox + (lon * k - minX) * sc, H - (oy + (lat - minY) * sc)]; }
-    var d = pts.map(function (p, i) { var q = P(p[0], p[1]); return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('');
-    function mark(p, label, cls) {
-      if (!p) return '';
-      var q = P(p.lat, p.lon);
-      return '<g class="mk ' + cls + '"><circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="10"/><text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) + '">' + label + '</text></g>';
-    }
-    return '<svg class="map" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Route sketch">' +
-      '<path d="' + d + '" class="line-shadow"/><path d="' + d + '" class="line"/>' +
-      (r.stretch && r.stretch.from ? mark(r.stretch.from, 'H', 'hwy') + mark(r.stretch.to, 'H', 'hwy') : mark(r.hwy, 'H', 'hwy')) +
-      mark(r.lot, 'P', 'lot') + mark(r.origin, 'S', 'start') + '</svg>' +
-      '<p class="legend small muted"><b>S</b> start · <b>P</b> parking lot' + (r.lot && r.lot.name ? ' (' + esc(r.lot.name) + ')' : '') + ' · <b>H</b> highway' + (r.hwy && (r.hwy.ref || r.hwy.name) ? ' (' + esc(r.hwy.ref || r.hwy.name) + ')' : '') + '</p>';
+  function mapsBtn(place) {
+    return '<a class="btn" data-maps="' + place + '" href="' + esc(MP.url(place, cur.addr)) + '" target="_blank" rel="noopener">' + I('pin') + esc(MP.PLACES[place].label) + '</a>';
   }
 
   // ---------- Price ----------
@@ -1264,8 +1225,6 @@
       else if (act === 'decode') decode();
       else if (act === 'scan') runScan();
       else if (act === 'adapter-help') { adapterHelp = !adapterHelp; render(); }
-      else if (act === 'plan') planFromAddress();
-      else if (act === 'gps') planFromGps();
       else if (act === 'say') say(+b.dataset.leg);
       else if (act === 'next-leg') {
         cur.leg = +b.dataset.leg + 1; persist(); render();
@@ -1280,7 +1239,7 @@
       else if (act === 'restore-send') sendRestore();
       else if (act === 'transfer') transfer();
       else if (act === 'attach-pass') { if (PASS.attach(b.dataset.sid, cur.id)) { render(); toast('Deal Pass moved to this car'); } }
-      else if (act === 'open-car') { cur = list.filter(function (a) { return a.id === b.closest('[data-car]').dataset.car; })[0] || cur; decodeMsg = planErr = planMsg = ''; persist(); go('home'); }
+      else if (act === 'open-car') { cur = list.filter(function (a) { return a.id === b.closest('[data-car]').dataset.car; })[0] || cur; decodeMsg = ''; persist(); go('home'); }
       else if (act === 'price-seen') { if (cur.ad && cur.ad.alert) cur.ad.alert.seen = true; persist(); render(); }
       else if (act === 'price-use') { var al0 = cur.ad && cur.ad.alert; if (al0) { cur.vehicle.asking = al0.to; al0.seen = true; persist(); render(); toast('Asking price set to ' + money(al0.to)); } }
       else if (act === 'price-check') { checkPrices(true); render(); }
@@ -1294,7 +1253,7 @@
       else if (act === 'copy') copy();
       else if (act === 'share') navigator.share({ title: 'Offer: ' + title(cur), text: $('#script').value }).catch(function () {});
       else if (act === 'print') window.print();
-      else if (act === 'new') { cur = ST.blank(); list.unshift(cur); decodeMsg = planErr = planMsg = ''; persist(); go('home'); }
+      else if (act === 'new') { cur = ST.blank(); list.unshift(cur); decodeMsg = ''; persist(); go('home'); }
       else if (act === 'delete') removeCurrent();
       else if (act === 'clear-demo') { PASS.clearDemo(); render(); }
       else if (act === 'ask-copy') { copyText(askText()); markSent(); }
@@ -1348,7 +1307,7 @@
       el.closest('[data-q]').classList.toggle('off', !el.checked); persist(); refreshAsk(); return;
     }
     if (act === 'ask-footer') { prep().footer = el.checked; persist(); refreshAsk(); return; }
-    if (el.id === 'pick') { cur = list.filter(function (a) { return a.id === el.value; })[0]; decodeMsg = planErr = planMsg = ''; persist(); render(); return; }
+    if (el.id === 'pick') { cur = list.filter(function (a) { return a.id === el.value; })[0]; decodeMsg = ''; persist(); render(); return; }
     if (el.dataset.compF) { $('#market-card').innerHTML = marketCard(market()); return; }
     var f = el.dataset.field;
     if (!f) return;
@@ -1379,7 +1338,10 @@
       c[+el.dataset.i] = Math.max(0, +el.value || 0);
       if (c[0] > c[1]) c[1] = c[0];
       s.cost = c; persist();
-    } else if (el.id === 'addr') { cur.addr = el.value; persist(); }
+    } else if (el.id === 'addr') {
+      cur.addr = el.value; persist();
+      document.querySelectorAll('[data-maps]').forEach(function (a) { a.href = MP.url(a.dataset.maps, cur.addr); });
+    }
     else if (el.dataset.field === 'c-resale' || el.dataset.field === 'c-fees') {
       cur[el.dataset.field.slice(2)] = parseInt(el.value.replace(/[^\d]/g, ''), 10) || null; persist();
       var v0 = cur.vehicle, r0 = S.compute(allItems(), cur.state, v0.asking, paid() ? market() : null);
@@ -1434,37 +1396,7 @@
     });
   }
 
-  // ---------- route planning ----------
-  function slimPlan(p) {
-    var path = p.eval.path, step = Math.max(1, Math.ceil(path.length / 300));
-    var slim = path.filter(function (x, i) { return i % step === 0 || i === path.length - 1; }).map(function (x) { return [+x[0].toFixed(5), +x[1].toFixed(5)]; });
-    return { origin: p.origin, lot: p.lot, hwy: p.hwy, stretch: p.eval.stretch, km: p.eval.km, fastKm: p.eval.fastKm, legs: p.eval.legs,
-      totalMin: p.totalMin, warnings: p.warnings, tries: p.tries, gmaps: p.gmaps, osm: p.osm, path: slim, at: Date.now() };
-  }
-  function runPlan(originP) {
-    planning = true; planErr = ''; planMsg = 'Finding where you are…'; render();
-    originP.then(function (o) {
-      return R.plan(o, { storage: localStorage, onProgress: function (m) { planMsg = m; var h = document.querySelector('.note-line[role=status]'); if (h) h.textContent = m; } });
-    }).then(function (p) {
-      cur.route = slimPlan(p); cur.leg = 0; planMsg = ''; planning = false; persist(); render();
-    }).catch(function (e) { planning = false; planMsg = ''; planErr = e.message || String(e); render(); });
-  }
-  function planFromAddress() {
-    var q = ($('#addr').value || '').trim();
-    if (!q) { planErr = 'Type the address where the car is, or tap "I\'m at the car".'; render(); return; }
-    cur.addr = q; persist();
-    runPlan(R.geocode(q, fetch.bind(window)));
-  }
-  function planFromGps() {
-    if (!navigator.geolocation) { planErr = 'This browser can\'t share your location. Type the address instead.'; render(); return; }
-    runPlan(new Promise(function (res, rej) {
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        res({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'Your location' });
-      }, function (err) {
-        rej(new Error(err.code === 1 ? 'Location permission was denied. Type the address instead.' : 'Couldn\'t get your location. Type the address instead.'));
-      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-    }));
-  }
+  // ---------- read aloud ----------
   function say(i) {
     var l = CL.LEGS[i];
     if (!l || !window.speechSynthesis) return;

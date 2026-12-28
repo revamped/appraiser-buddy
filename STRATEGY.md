@@ -33,14 +33,14 @@ Buddy, the mascot, guides every step in plain language. Every check says what to
 | **CarGurus, Autotrader, Carfax app** | Listings and deal ratings | Free | Where shoppers start. Help them *find* the car, not *check* it. |
 
 ### Where we stand
-No product we found combines a **guided inspection**, a **test-drive route that exposes hidden problems**, **known issues for the model**, a **computer scan that catches erased codes**, the **market price**, and a **ready-to-use offer** in one simple flow at an impulse price. The AI-photo apps are new and growing, so this category is heating up and speed matters.
+No product we found combines a **guided inspection**, a **guided test drive that exposes hidden problems**, **known issues for the model**, a **computer scan that catches erased codes**, the **market price**, and a **ready-to-use offer** in one simple flow at an impulse price. The AI-photo apps are new and growing, so this category is heating up and speed matters.
 
 ## 3. Features: what sets us apart
 
 Status: **Built** = in the app now (this repository). **Next** = before or right after launch. **Later** = after launch, once there's traction.
 
 ### Built
-1. **15-Minute Diagnostic Loop** *(our signature feature, and nobody else has it)*. It plans a 12–18 minute route from the seller's address with four legs: cold start and crawl, a parking lot, a highway merge, and a hot return. Then it hands off to Google Maps for voice navigation (works with Android Auto and CarPlay). Sellers' 5-minute neighbourhood loops hide highway vibration, wheel-bearing hum, alignment pull and transmission slip; this loop doesn't.
+1. **Guided 15-minute test drive.** Four legs: cold start and crawl, a parking lot, a highway merge, and a hot return, each with its own checks and read-aloud tips. Google Maps links find a lot and the highway; the app doesn't plan the route. Sellers' 5-minute neighbourhood loops hide highway vibration, wheel-bearing hum, alignment pull and transmission slip; covering all four legs doesn't.
 2. **Checklists that match the drivetrain.** Automatic, CVT, dual-clutch, manual, hybrid, EV and AWD each get the right test cues.
 3. **Known issues for the model, from the VIN.** 34 rules for model-year failure traps: Nissan CVT, Ford PowerShift, Hyundai/Kia Theta II, and more. Each says why it matters, how to check, and what it costs.
 4. **Computer check with an OBD2 adapter** *(new)*:
@@ -106,7 +106,7 @@ Our test-drive cues already speak km/h, and private sales there have their own s
 - **Seller questions and Scam Shield:** safety builds trust, and every message sent to a seller carries the app's name
 - First known issue in full; the rest listed with severity
 - Full walkaround and test-drive checklists, photos, notes
-- The 15-minute loop and the Google Maps hand-off
+- The guided test drive and the Google Maps links
 - **The computer check:** codes, erased-code detection, VIN match. This is the "wow" that gets the app talked about.
 - Price check: median of the listings entered
 - Score, verdict, list of problems found
@@ -186,14 +186,14 @@ The stores don't publish exact search numbers and don't use hashtags. Ranking co
 
 ## 9. What to measure
 - **Activation:** decoded a VIN or entered a car
-- **Depth:** finished 60% of the walkaround; planned a loop; ran a computer check
+- **Depth:** finished 60% of the walkaround; started the test drive; ran a computer check
 - **Paywall:** views → purchases; Car Hunt vs Deal split; which locked item was tapped
 - **Adapter link clicks;** referral clicks and conversions
 - **Pro:** trials → paid, churn
 - **App stores:** impressions → installs, keyword rankings
 
 ## 10. Order of work
-1. **Done:** the inspection, the loop, known issues, price check, report and offer, Buddy design, passes (demo mode), computer check, scam shield and seller questions, listing import (link, screenshots, share), Pro, restore my pass, known-problems pages.
+1. **Done:** the inspection, the guided test drive, known issues, price check, report and offer, Buddy design, passes (demo mode), computer check, scam shield and seller questions, listing import (link, screenshots, share), Pro, restore my pass, known-problems pages.
 2. **Next:**
    - connect Stripe (three Payment Links, customer portal), deploy the pass worker with restore emails, and deploy the listing reader
    - test the computer check on real adapters and cars (Vgate, Veepeak, Vlinker; CAN and older protocols)

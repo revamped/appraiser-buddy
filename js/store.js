@@ -6,7 +6,19 @@
   var KEY = 'ab.appraisals', SKEY = 'ab.settings', CUR = 'ab.current';
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+    var list;
+    try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+    dropOldRoutes(list);
+    return list;
+  }
+  // The app used to plan a route and keep it, with the exact starting point. It's no longer used.
+  function dropOldRoutes(list) {
+    try {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('ab.anchors.') === 0) localStorage.removeItem(k); });
+      var had = list.filter(function (a) { return 'route' in a; });
+      had.forEach(function (a) { delete a.route; });
+      if (had.length) save(list);
+    } catch (e) { /* ignore */ }
   }
   function save(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
@@ -24,7 +36,7 @@
   function blank() {
     return { id: uid(), created: Date.now(), updated: Date.now(),
       vehicle: { trans: 'auto', fuel: 'gas', drive: 'fwd', transKnown: false },
-      state: {}, photos: {}, route: null, leg: 0 };
+      state: {}, photos: {}, leg: 0 };
   }
 
   // ---- photos (IndexedDB) ----

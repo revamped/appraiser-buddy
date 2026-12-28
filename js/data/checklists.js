@@ -1,5 +1,5 @@
 /*
- * Walkaround sections and the four Diagnostic Loop legs.
+ * Walkaround sections and the four test-drive legs.
  *
  * Every checkable thing is an "item": { id, text, how?, only?, issues: [{ id, label, sev, cost: [lo, hi] }] }.
  *   sev:  minor | moderate | major | dealbreaker
@@ -187,7 +187,7 @@
   ];
 
   /*
-   * The 15-Minute Diagnostic Loop. `road` names the road type the route planner aims for in that leg.
+   * The guided test drive. `road` names the kind of road to look for in that leg.
    */
   // What to bring to a test drive (Home > FAQ).
   var BRING = [

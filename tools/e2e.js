@@ -1,5 +1,5 @@
 /*
- * End-to-end check in headless Chromium with the outside services mocked (NHTSA vPIC, Nominatim, Overpass, OSRM).
+ * End-to-end check in headless Chromium with the outside services mocked (NHTSA vPIC).
  * Run from the repository root: node tools/e2e.js [screenshot-dir]
  * The screenshot-reading test needs Tesseract.js locally: set OCR_LIB to a node_modules folder that has
  * tesseract.js, tesseract.js-core and @tesseract.js-data/eng (npm i tesseract.js@6.0.1 @tesseract.js-data/eng). Without it, that part is skipped.
@@ -31,47 +31,22 @@ function serve() {
   });
 }
 
-var O = { lat: 43.6532, lon: -79.3832 };
-var overpass = { elements: [
-  { type: 'way', id: 1, center: { lat: 43.6620, lon: -79.3800 }, tags: { amenity: 'parking', parking: 'surface', name: 'Plaza lot' } },
-  { type: 'way', id: 2, center: { lat: 43.6560, lon: -79.3840 }, tags: { amenity: 'parking', parking: 'underground' } },
-  { type: 'way', id: 3, geometry: [{ lat: 43.676, lon: -79.40 }, { lat: 43.678, lon: -79.39 }, { lat: 43.680, lon: -79.38 }], tags: { highway: 'motorway', ref: '401', maxspeed: '100' } }
-] };
-function osrm() {
-  var c = [[-79.3832, 43.6532], [-79.3815, 43.6575], [-79.3800, 43.6620], [-79.3950, 43.6700], [-79.4000, 43.6760], [-79.3900, 43.6780], [-79.3800, 43.6800], [-79.3700, 43.6650], [-79.3832, 43.6532]];
-  return { code: 'Ok', routes: [{ duration: 690, distance: 11800, geometry: { type: 'LineString', coordinates: c }, legs: [
-    { duration: 150, distance: 1300, annotation: { distance: [600, 700], duration: [70, 80], speed: [8.5, 8.7] } },
-    { duration: 200, distance: 3000, annotation: { distance: [1500, 1500], duration: [100, 100], speed: [13, 15] } },
-    { duration: 340, distance: 7500, annotation: { distance: [1400, 1300, 2400, 2400], duration: [50, 47, 120, 123], speed: [27, 27.6, 20, 12] } }
-  ] }] };
-}
-
 (async function () {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port + '/';
   var browser = await chromium.launch();
-  var ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 1, geolocation: { latitude: O.lat, longitude: O.lon }, permissions: ['geolocation'] });
+  var ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 1 });
   var page = await ctx.newPage();
   var errors = [];
   page.on('pageerror', function (e) { errors.push(e.message); });
   page.on('console', function (m) { if (m.type() === 'error') errors.push(m.text()); });
   var calls = [];
+  // The old route planner's map services must never be contacted, and location is never asked for.
+  await ctx.route(/openstreetmap|overpass|project-osrm/, function (r) { calls.push('map'); r.abort(); });
+  await ctx.addInitScript(function () { navigator.geolocation.getCurrentPosition = navigator.geolocation.watchPosition = function () { throw new Error('location was requested'); }; });
   await ctx.route(/vpic\.nhtsa\.dot\.gov/, function (r) {
     calls.push('vpic');
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ Results: [{ ModelYear: '2015', Make: 'NISSAN', Model: 'Rogue', Trim: 'SV', DisplacementL: '2.5', EngineCylinders: '4', TransmissionStyle: '', DriveType: 'AWD/All-Wheel Drive', FuelTypePrimary: 'Gasoline', ErrorCode: '0' }] }) });
-  });
-  await ctx.route(/nominatim\.openstreetmap\.org/, function (r) {
-    calls.push('nominatim');
-    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ lat: String(O.lat), lon: String(O.lon), display_name: '100 Queen St W, Toronto' }]) });
-  });
-  await ctx.route(/overpass/, function (r) {
-    calls.push('overpass');
-    assert.ok(/amenity/.test(decodeURIComponent(r.request().postData())));
-    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(overpass) });
-  });
-  await ctx.route(/project-osrm\.org/, function (r) {
-    calls.push('osrm');
-    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(osrm()) });
   });
 
   await page.goto(base);
@@ -146,17 +121,20 @@ function osrm() {
   await page.click('.tabbar [data-tab=drive]');
   assert.strictEqual(await page.locator('#row-cvt-pull').count(), 1, 'CVT cue present');
   assert.strictEqual(await page.locator('#row-clutch-slip').count(), 0, 'manual cue absent');
+  var mapQ = function (p) { return page.$$eval('[data-maps=' + p + ']', function (l) { return l.map(function (a) { return new URL(a.href).searchParams.get('query'); }); }); };
+  assert.deepStrictEqual(await mapQ('lot'), ['parking lot near me', 'parking lot near me'], 'card and leg');
   await page.fill('#addr', '100 Queen St W, Toronto');
-  await page.click('[data-act=plan]');
-  await page.waitForSelector('a:has-text("Start in Google Maps")');
-  var href = await page.getAttribute('a:has-text("Start in Google Maps")', 'href');
-  assert.ok(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&origin=43\.653200,-79\.383200&destination=43\.653200,-79\.383200&travelmode=driving&waypoints=43\.662000,-79\.380000%7C/.test(href), href);
-  assert.strictEqual(href.split('%7C').length, 3, 'lot + highway entry + exit');
-  assert.ok(/17 min/.test(await page.textContent('.route .stats')));
-  var before = calls.filter(function (c) { return c === 'overpass'; }).length;
-  await page.click('[data-act=gps]');
-  await page.waitForSelector('a:has-text("Start in Google Maps")');
-  assert.strictEqual(calls.filter(function (c) { return c === 'overpass'; }).length, before, 'anchor cache used');
+  await page.press('#addr', 'Tab');
+  assert.deepStrictEqual((await mapQ('lot')).concat(await mapQ('highway')), ['parking lot near 100 Queen St W, Toronto', 'parking lot near 100 Queen St W, Toronto', 'highway on-ramp near 100 Queen St W, Toronto', 'highway on-ramp near 100 Queen St W, Toronto']);
+  // A car saved with the old planner's route still opens, and the leftovers are cleared.
+  await page.evaluate(function () {
+    var l = JSON.parse(localStorage.getItem('ab.appraisals')); l[0].route = { totalMin: 17, km: 12, legs: [], origin: { lat: 43.6, lon: -79.3 }, gmaps: 'https://www.google.com/maps/dir/' };
+    localStorage.setItem('ab.appraisals', JSON.stringify(l)); localStorage.setItem('ab.anchors.dpz83.5500', '{}');
+  });
+  await page.reload();
+  assert.strictEqual(await page.locator('details.leg').count(), 4, 'all four legs');
+  assert.strictEqual(await page.inputValue('#addr'), '100 Queen St W, Toronto');
+  assert.deepStrictEqual(await page.evaluate(function () { return [/"route"/.test(localStorage.getItem('ab.appraisals')), Object.keys(localStorage).filter(function (k) { return k.indexOf('ab.anchors.') === 0; }).length]; }), [false, 0]);
   if (SHOTS) { await page.evaluate(function () { window.scrollTo(0, 0); }); await page.screenshot({ path: path.join(SHOTS, '3-drive.png') }); }
   await page.click('details[data-leg="2"] summary');
   await page.click('#row-g-nissan-cvt [data-v=issue]');
@@ -546,7 +524,7 @@ function osrm() {
   await ctxQ.close();
 
   // ---- Backup on one phone, restore on another ----
-  // The first page holds a full check (route, scan, comps, ad): add a photo, save, and open it elsewhere.
+  // The first page holds a full check (scan, comps, ad): add a photo, save, and open it elsewhere.
   page.on('dialog', function () {});
   await page.click('.tabbar [data-tab=inspect]');
   await page.evaluate(function () { document.querySelectorAll('details.sec').forEach(function (d) { d.open = true; }); });
@@ -655,6 +633,7 @@ function osrm() {
   await ctx4.close();
 
   assert.deepStrictEqual(errors, []);
+  assert.ok(calls.indexOf('map') < 0, 'no map services contacted');
   console.log('e2e ok; calls:', calls.join(','));
   await browser.close();
   server.close();

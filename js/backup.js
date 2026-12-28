@@ -40,11 +40,6 @@
     return o;
   }
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
-  function routeOk(r) {
-    var num = function (o, keys) { return !!o && keys.every(function (k) { return typeof o[k] === 'number' && isFinite(o[k]); }); };
-    return num(r, ['totalMin', 'km', 'fastKm']) && num(r.origin, ['lat', 'lon']) && Array.isArray(r.legs) && r.legs.length > 0 &&
-      r.legs.every(function (l) { return num(l, ['min', 'km']); }) && (r.path == null || (Array.isArray(r.path) && r.path.every(function (p) { return num(p, [0, 1]); })));
-  }
   function car(raw) {
     if (!raw || typeof raw !== 'object' || !ID.test(raw.id) || !raw.vehicle || typeof raw.vehicle !== 'object') return null;
     var c = clean(raw, '', 0), k;
@@ -56,7 +51,7 @@
       if (!s.cost) delete s.cost;
       if (s.status && !/^(?:ok|issue|na)$/.test(s.status)) delete s.status;
     }
-    if (!routeOk(c.route)) c.route = null; // it can be planned again
+    delete c.route; // from the old route planner
     for (k in c.photos) c.photos[k] = (Array.isArray(c.photos[k]) ? c.photos[k] : []).filter(function (p) { return ID.test(p); });
     return c;
   }

@@ -42,7 +42,7 @@ The app has five tabs. Buddy, the mascot, gives a tip in plain language at each 
 
      Each result becomes a check in the report.
    - To try the check without an adapter, add `?obdsim=cleared`, `?obdsim=clean` or `?obdsim=mil` to the URL to use a simulated adapter.
-3. **Drive**: the 15-Minute Diagnostic Loop (below). Each leg has checks that match the drivetrain, with the model's known issues at the top. **Read aloud** speaks a leg's brief.
+3. **Drive**: a guided test drive in four legs: cold start and side streets, a parking lot, the highway, and a hot return. Each leg has checks that match the drivetrain, with the model's known issues at the top. **Read aloud** speaks a leg's brief. **Find a parking lot nearby** and **Find the highway** open a Google Maps search near the car's address, or near you if none is typed (`js/maps.js`). They are plain links: no key, no account and no location permission.
 4. **Price**: starts with the **all-in price** (`js/total.js`): asking price, dealer fees, certification, sales tax, plates and, with a pass, the repairs you found. The seller type, safety certificate and certification fee are read from the ad and can be changed.
    - Ontario is built in: 13% HST at a dealer; on a private sale, 13% of the price or the wholesale value, whichever is higher. Elsewhere, type in your own rates.
    - The plates figure is an editable estimate, not an official fee.
@@ -65,7 +65,7 @@ The app has five tabs. Buddy, the mascot, gives a tip in plain language at each 
 | Computer check: codes, erased-code detection, VIN match | Repair ranges for each trouble code |
 | First known issue in full; the others' titles and severity | All known issues with typical repair costs |
 | Full walkaround and drive checklists, photos, notes | Repair estimate for every problem (editable) |
-| Test-drive loop planning and Google Maps hand-off | — |
+| Google Maps links for the test drive | — |
 | Median price of your listings | Fair price for this car's mileage, and whether the asking price is too high |
 | Score, verdict, list of problems | Repair totals, offer ladder, offer script, PDF/share |
 | All-in price without repairs; shortlist ranked by all-in price, condition, mileage, age and safety certificate, with a budget | Repairs in the all-in price |
@@ -143,33 +143,15 @@ They use plain HTML and CSS (`css/pages.css`), with no JavaScript, canonical lin
 - **Models:** the list of models and the years they were sold is in `CATALOG` in `tools/make-pages.js`. A model gets a page when at least one rule matches it.
 - **Search engines:** the app's service worker leaves these pages alone. Once this is on the live site, submit `sitemap.xml` in Google Search Console and Bing Webmaster Tools; GitHub Pages can't serve a `robots.txt` for a project folder.
 
-## How the loop is planned (`js/route.js`)
-
-1. **Start point**: the seller's address (OpenStreetMap Nominatim), the phone's GPS, or a typed `lat, lon`.
-2. **Anchors**: one Overpass API query finds:
-   - public surface parking within 2.5 km. Underground, multi-storey, rooftop, street-side and private lots are skipped.
-   - motorway and trunk roads within 5.5 km, which count as fast even when `maxspeed` is missing.
-   - primary roads within 5.5 km, but only those tagged 70 km/h or more.
-   - If no fast road is found, it searches again out to 9 km.
-   - If the first Overpass server fails, a second one is tried. Results are cached for 7 days per geohash-6 tile (about 1.2 km), so planning again from the same address makes no Overpass call.
-3. **Candidates**: up to 4 highway points on different roads, best road class first, ideally 1.5–4.5 km away. For each one, the lot that adds the least detour is chosen.
-4. **Routing and re-rolls**: each loop (Start → Lot → Highway → Start) is routed with the public OSRM server, with per-segment speed annotations.
-   - Drive time is OSRM's estimate × 1.2, to allow for lights and the test manoeuvres.
-   - The **highway-speed distance** is measured from the segments at 70 km/h or more.
-   - The first loop that takes 10–20 minutes and has at least 2 km at highway speed is accepted. Otherwise the next candidate is tried, and the best-scoring loop is kept.
-5. **Hand-off**: **Start in Google Maps** opens a directions URL with three waypoints: the parking lot, and the points where the routed path joins and leaves highway speed. Those points come from the routed path itself, so they are on the correct carriageway. This prevents the divided-highway mistake, where a point on the wrong side of the road forces a long interchange detour. You get Google's voice navigation and Android Auto/CarPlay at no cost.
-   - Google may still choose slightly different streets between the waypoints.
-   - **Check the route on OpenStreetMap** shows the same waypoints in OSRM.
-
 ## Files
 
 | Path | What it is |
 |---|---|
 | `js/data/maintenance.js` | Service intervals by mileage, age and drivetrain, for the maintenance-due checklist |
-| `js/data/checklists.js` | Walkaround sections and the four loop legs: items, issues, severity and repair ranges, and the drivetrain filters |
+| `js/data/checklists.js` | Walkaround sections and the four test-drive legs: items, issues, severity and repair ranges, and the drivetrain filters |
 | `js/data/gotchas.js` | VIN gotcha rules and the matcher |
 | `js/vin.js` | VIN validation, check digit, model year, WMI → make, and the vPIC decode |
-| `js/route.js` | Loop planner (geocode, anchors, scoring, OSRM evaluation, Google/OSM links) |
+| `js/maps.js` | Google Maps search links for the test drive |
 | `js/score.js` | Score, verdict, offer ladder and offer script |
 | `fonts/` | Plus Jakarta Sans, served with the app (SIL Open Font License) |
 | `js/store.js` | localStorage for appraisals and settings; IndexedDB for photos |
@@ -192,7 +174,6 @@ They use plain HTML and CSS (`css/pages.css`), with no JavaScript, canonical lin
 
 ## Limits of this MVP
 
-- The public Nominatim, Overpass and OSRM servers are free but rate-limited, with fair-use policies. They suit field testing, not a launch. For production, move anchor lookups to a backend with a geohash tile cache, and use a self-hosted or paid router.
 - Repair figures are rough independent-shop ranges for negotiating, not quotes. Gotcha rules summarise widely reported problems; check warranty extensions and recalls by VIN.
 - Listing import was tested against sample pages, a generated screenshot and simulated shares, not yet against live marketplace pages. Sites change their markup and some block automated readers; the link and screenshot fallbacks cover that.
 - While Google Maps is navigating, the browser app is in the background, so it can't speak prompts on its own. Tap **Read aloud** when stopped, or have a passenger use it.

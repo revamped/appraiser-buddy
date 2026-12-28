@@ -1,7 +1,7 @@
 {
   "name": "Appraiser Buddy: used-car inspection companion",
   "short_name": "Appraiser",
-  "description": "VIN gotcha sheet, guided walkaround, a 15-minute diagnostic test-drive loop and a cost-backed offer.",
+  "description": "VIN gotcha sheet, guided walkaround, a guided 15-minute test drive and a cost-backed offer.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

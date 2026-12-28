@@ -2,7 +2,7 @@
 var assert = require('assert');
 var path = require('path');
 var js = function (p) { return require(path.join(__dirname, '..', 'js', p)); };
-var vin = js('vin.js'), route = js('route.js'), score = js('score.js');
+var vin = js('vin.js'), maps = js('maps.js'), score = js('score.js');
 var market = js('market.js');
 var obd = js('obd.js'), dtc = js('data/dtc.js');
 var gotchas = js('data/gotchas.js'), cl = js('data/checklists.js');
@@ -75,90 +75,13 @@ t('powertrain tags filter items', function () {
   assert.ok(cl.applies({ only: ['awd'] }, cvt));
 });
 
-// ---- Route ----
-t('geometry helpers', function () {
-  assert.ok(Math.abs(route.dist({ lat: 43.65, lon: -79.38 }, { lat: 43.66, lon: -79.38 }) - 1112) < 5);
-  assert.strictEqual(route.geohash(57.64911, 10.40744, 11), 'u4pruydqqvj');
-  assert.deepStrictEqual(route.parseLatLon('43.65, -79.38'), { lat: 43.65, lon: -79.38 });
-  assert.strictEqual(route.parseLatLon('12 Main St'), null);
-  assert.strictEqual(route.parseMaxspeed('100'), 100);
-  assert.strictEqual(route.parseMaxspeed('55 mph'), 88);
-  assert.strictEqual(route.parseMaxspeed('CA:urban'), null);
+// ---- Maps links ----
+t('Google Maps links use the address, or "near me" without one', function () {
+  var q = function (p, a) { var u = new URL(maps.url(p, a)); assert.strictEqual(u.origin + u.pathname + u.searchParams.get('api'), 'https://www.google.com/maps/search/1'); return u.searchParams.get('query'); };
+  assert.strictEqual(q('lot', ' 12 Main St,\n Kitchener & "x" '), 'parking lot near 12 Main St, Kitchener & "x"');
+  assert.deepStrictEqual([q('highway', ''), q('lot'), q('lot', null)], ['highway on-ramp near me', 'parking lot near me', 'parking lot near me']);
+  Object.keys(maps.PLACES).forEach(function (p) { assert.ok(cl.LEGS.some(function (l) { return l.id === p; }), p + ' is a leg'); });
 });
-var O = { lat: 43.7, lon: -79.4 };
-t('parseAnchors filters parking and roads', function () {
-  var a = route.parseAnchors({ elements: [
-    { type: 'way', center: { lat: 43.71, lon: -79.4 }, tags: { amenity: 'parking', parking: 'surface' } },
-    { type: 'way', center: { lat: 43.705, lon: -79.4 }, tags: { amenity: 'parking', parking: 'underground' } },
-    { type: 'way', center: { lat: 43.706, lon: -79.4 }, tags: { amenity: 'parking', access: 'private' } },
-    { type: 'way', geometry: [{ lat: 43.73, lon: -79.41 }, { lat: 43.73, lon: -79.40 }, { lat: 43.73, lon: -79.39 }], tags: { highway: 'motorway', ref: '401' } },
-    { type: 'way', center: { lat: 43.72, lon: -79.42 }, tags: { highway: 'primary', maxspeed: '50' } },
-    { type: 'way', center: { lat: 43.68, lon: -79.42 }, tags: { highway: 'primary', maxspeed: '80' } }
-  ] }, O);
-  assert.strictEqual(a.lots.length, 1);
-  assert.strictEqual(a.highways.length, 2);
-  assert.deepStrictEqual([a.highways[0].lat, a.highways[0].lon], [43.73, -79.40]); // middle node of the way
-});
-t('pickHighways prefers motorways and distinct roads', function () {
-  var hw = [
-    { lat: 43.72, lon: -79.4, d: 2200, cls: 'primary', ref: '7' },
-    { lat: 43.73, lon: -79.4, d: 3300, cls: 'motorway', ref: '401' },
-    { lat: 43.731, lon: -79.401, d: 3400, cls: 'motorway', ref: '401' },
-    { lat: 43.73, lon: -79.3, d: 8000, cls: 'motorway', ref: '401' },
-    { lat: 43.69, lon: -79.45, d: 4000, cls: 'trunk', ref: '427' }
-  ];
-  var p = route.pickHighways(hw, 4).map(function (h) { return h.ref + '@' + h.d; });
-  assert.deepStrictEqual(p, ['401@3300', '427@4000', '401@8000', '7@2200']);
-});
-t('evaluate measures the highway stretch', function () {
-  // 4 legs' worth of coordinates: leg0 slow (2 segs), leg1 fast (3 segs), leg2 slow (2 segs)
-  var coords = [[0, 0], [0, 0.001], [0, 0.002], [0, 0.003], [0, 0.004], [0, 0.005], [0, 0.006], [0, 0.007]];
-  var r = { duration: 600, distance: 8000, geometry: { coordinates: coords }, legs: [
-    { duration: 200, distance: 1000, annotation: { distance: [500, 500], speed: [10, 10] } },
-    { duration: 200, distance: 4500, annotation: { distance: [1500, 1500, 1500], speed: [25, 28, 27] } },
-    { duration: 200, distance: 2500, annotation: { distance: [1250, 1250], speed: [12, 12] } }
-  ] };
-  var ev = route.evaluate(r, 1);
-  assert.strictEqual(ev.driveMin, 12);
-  assert.strictEqual(ev.fastKm, 4.5);
-  assert.deepStrictEqual(ev.stretch.from, { lat: 0.002, lon: 0 });
-  assert.deepStrictEqual(ev.stretch.to, { lat: 0.005, lon: 0 });
-  assert.ok(route.acceptable(ev));
-});
-t('gmaps URL', function () {
-  var u = route.gmapsUrl(O, [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }]);
-  assert.ok(u.indexOf('origin=43.700000,-79.400000') > 0 && u.indexOf('destination=43.700000,-79.400000') > 0);
-  assert.ok(u.indexOf('waypoints=1.000000,2.000000%7C3.000000,4.000000') > 0);
-  assert.ok(u.indexOf('travelmode=driving') > 0);
-});
-
-// ---- plan() with a fake network ----
-function fakeFetch(handlers, log) {
-  return function (url, init) {
-    log.push(url);
-    for (var i = 0; i < handlers.length; i++) {
-      if (url.indexOf(handlers[i][0]) >= 0) {
-        var body = handlers[i][1](url, init);
-        return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(body); } });
-      }
-    }
-    return Promise.resolve({ ok: false, status: 404, json: function () { return Promise.resolve({}); } });
-  };
-}
-function osrmBody(min, fastSpeed) {
-  var coords = [[-79.4, 43.7], [-79.4, 43.71], [-79.41, 43.73], [-79.40, 43.73], [-79.39, 43.73], [-79.4, 43.7]];
-  return { code: 'Ok', routes: [{ duration: min * 60 / 1.2, distance: 12000, geometry: { coordinates: coords }, legs: [
-    { duration: 100, distance: 1100, annotation: { distance: [1100], speed: [11] } },
-    { duration: 100, distance: 2500, annotation: { distance: [2500], speed: [12] } },
-    { duration: 100, distance: 6000, annotation: { distance: [800, 800, 4400], speed: [fastSpeed, fastSpeed, 13] } }
-  ] }] };
-}
-var anchorsJson = { elements: [
-  { type: 'way', center: { lat: 43.71, lon: -79.4 }, tags: { amenity: 'parking' } },
-  { type: 'way', geometry: [{ lat: 43.73, lon: -79.41 }, { lat: 43.73, lon: -79.40 }, { lat: 43.73, lon: -79.39 }], tags: { highway: 'motorway', ref: '401' } },
-  { type: 'way', center: { lat: 43.69, lon: -79.45 }, tags: { highway: 'trunk', ref: '427' } }
-] };
-function memStore() { var m = {}; return { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, m: m }; }
 
 var asyncTests = [];
 function at(name, fn) { asyncTests.push([name, fn]); }
@@ -183,48 +106,6 @@ at('obd scan over the simulator: light on, transmission code, lean trims', funct
 at('obd scan: car not answering gives a clear message', function () {
   return obd.scan(obd.simTransport({ ATZ: 'ELM327 v1.5', '0100': 'UNABLE TO CONNECT' }, 0)).then(function () { assert.fail('should reject'); }, function (e) { assert.ok(/Turn the key to ON/.test(e.message)); });
 });
-at('plan: re-rolls until a loop fits, then hands off to Google Maps', function () {
-  var log = [], calls = 0;
-  var f = fakeFetch([
-    ['overpass', function () { return anchorsJson; }],
-    ['project-osrm', function () { calls++; return calls === 1 ? osrmBody(26, 25) : osrmBody(15, 25); }]
-  ], log);
-  var store = memStore();
-  return route.plan(O, { fetch: f, storage: store }).then(function (p) {
-    assert.strictEqual(calls, 2);
-    assert.strictEqual(p.tries.length, 2);
-    assert.strictEqual(Math.round(p.eval.driveMin), 15);
-    assert.ok(p.lot && p.hwy.ref === '427');
-    assert.ok(p.gmaps.indexOf('waypoints=43.710000,-79.400000%7C43.730000,-79.410000%7C43.730000,-79.390000') > 0, p.gmaps);
-    assert.ok(Object.keys(store.m).some(function (k) { return k.indexOf('ab.anchors.') === 0; }));
-    // Second plan from the same spot uses the cache: no Overpass call.
-    var before = log.filter(function (u) { return u.indexOf('overpass') >= 0; }).length;
-    return route.plan(O, { fetch: f, storage: store }).then(function () {
-      assert.strictEqual(log.filter(function (u) { return u.indexOf('overpass') >= 0; }).length, before);
-    });
-  });
-});
-at('plan: falls back to the second Overpass server', function () {
-  var log = [];
-  var f = function (url, init) {
-    log.push(url);
-    if (url.indexOf('overpass-api.de') >= 0) return Promise.resolve({ ok: false, status: 429 });
-    return fakeFetch([['kumi', function () { return anchorsJson; }], ['project-osrm', function () { return osrmBody(14, 25); }]], [])(url, init);
-  };
-  return route.plan(O, { fetch: f }).then(function (p) { assert.ok(p.gmaps); assert.ok(log.some(function (u) { return u.indexOf('kumi') >= 0; })); });
-});
-at('plan: no highway anywhere is a clear error', function () {
-  var f = fakeFetch([['overpass', function () { return { elements: [] }; }]], []);
-  return route.plan(O, { fetch: f }).then(function () { assert.fail('should reject'); }, function (e) { assert.ok(/No highway/.test(e.message)); });
-});
-at('geocode: lat,lon passes through; address uses Nominatim', function () {
-  var f = fakeFetch([['nominatim', function () { return [{ lat: '43.1', lon: '-79.2', display_name: 'Somewhere' }]; }]], []);
-  return route.geocode('43.5,-79.5', f).then(function (p) {
-    assert.deepStrictEqual([p.lat, p.lon], [43.5, -79.5]);
-    return route.geocode('12 Main St', f);
-  }).then(function (p) { assert.strictEqual(p.label, 'Somewhere'); });
-});
-
 // ---- Score ----
 t('score, verdict and offer ladder', function () {
   var items = [
@@ -469,7 +350,7 @@ at('listing: AutoTrader-style pages (Next.js data) give the VIN, trim and the si
 var backup = require('../js/backup.js');
 t('backup: round trip, merge and a file that has been tampered with', function () {
   var img = 'data:image/jpeg;base64,AAAA';
-  var car = function (id, up, o) { var c = { id: id, created: 1, updated: up, vehicle: { make: 'KIA', year: 2015, asking: 5000 }, state: { tires: { status: 'issue', note: 'Said "24\'\' rims" <ok>', cost: [100, 200] } }, photos: { tires: ['p' + id] }, leg: 0, route: null }; for (var k in o) c[k] = o[k]; return c; };
+  var car = function (id, up, o) { var c = { id: id, created: 1, updated: up, vehicle: { make: 'KIA', year: 2015, asking: 5000 }, state: { tires: { status: 'issue', note: 'Said "24\'\' rims" <ok>', cost: [100, 200] } }, photos: { tires: ['p' + id] }, leg: 0 }; for (var k in o) c[k] = o[k]; return c; };
   var cars = [car('car1', 5), car('car2', 5)];
   var b = backup.parse(backup.build(cars, { units: 'km', budget: 8000 }, { pcar1: img, pcar2: img, stray: img }, 9).join(''));
   assert.deepStrictEqual(b.cars, cars);
@@ -486,7 +367,7 @@ t('backup: round trip, merge and a file that has been tampered with', function (
   var bad = backup.parse(JSON.stringify({ app: 'appraiser-buddy', cars: [car('"><img>', 1), car('good', 1, { ad: { url: 'javascript:alert(1)', at: '<b>' }, state: { a: { status: '"x', cost: ['<i>', 3] } }, photos: { a: ['ok1', '"><b>'], b: 'zz' }, route: { totalMin: 5 } })],
     settings: { biz: { logo: '"><script>' } }, photos: { ok1: 'data:text/html;base64,AAAA' } }));
   assert.strictEqual(bad.cars.length, 1);
-  assert.deepStrictEqual([bad.cars[0].ad, bad.cars[0].state.a, bad.cars[0].photos, bad.cars[0].route, bad.photos, bad.settings.biz], [{ url: '', at: null }, { cost: [0, 3] }, { a: ['ok1'], b: [] }, null, {}, {}]);
+  assert.deepStrictEqual([bad.cars[0].ad, bad.cars[0].state.a, bad.cars[0].photos, 'route' in bad.cars[0], bad.photos, bad.settings.biz], [{ url: '', at: null }, { cost: [0, 3] }, { a: ['ok1'], b: [] }, false, {}, {}]);
 });
 t('FAQ: the score answer matches the real scoring', function () {
   var f = require('../js/data/checklists.js').FAQ.filter(function (x) { return x.id === 'score'; })[0].a[0], sc = require('../js/score.js');

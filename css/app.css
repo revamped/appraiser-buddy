@@ -204,20 +204,6 @@ textarea.note { min-height: 0; }
 .scan-items .item:first-child { border-top: 0; }
 
 /* ---- drive ---- */
-.route .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; text-align: center; }
-.route .stats > div { background: var(--soft); border-radius: 16px; padding: .55rem .2rem; }
-.route .stats b { display: block; font-size: 1.2rem; font-weight: 800; }
-.route .stats span { font-size: .75rem; color: var(--muted); font-weight: 600; }
-.map { width: 100%; height: auto; margin-top: .7rem; border-radius: 18px;
-  background: radial-gradient(circle at 30% 20%, var(--violet-soft), transparent 60%), var(--soft); }
-.map .line-shadow { fill: none; stroke: rgba(255, 106, 61, .25); stroke-width: 10; stroke-linejoin: round; stroke-linecap: round; }
-.map .line { fill: none; stroke: var(--brand); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-.mk circle { stroke: #fff; stroke-width: 2.5; }
-.mk text { font: 800 10px var(--font); text-anchor: middle; fill: #fff; }
-.mk.start circle { fill: var(--indigo); }
-.mk.lot circle { fill: var(--violet); }
-.mk.hwy circle { fill: var(--good); }
-.legend { margin-top: .4rem; }
 .leg .legno { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--soft); font-weight: 800; flex: none; }
 .leg.current .legno { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; }
 .leg.current { box-shadow: 0 0 0 2.5px var(--brand), var(--shadow); }
